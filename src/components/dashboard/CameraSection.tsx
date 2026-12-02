@@ -1,8 +1,6 @@
 import React from 'react';
-import { Camera, Activity } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { CameraFeedCard } from './CameraFeedCard';
-import { Badge } from '../common/Badge';
 import { Skeleton } from '../common/Skeleton';
 import { liveCamerasEnabled, matchLiveCamera, useLiveCameras } from '../../services/liveCameraService';
 
@@ -27,27 +25,14 @@ export const CameraSection: React.FC = () => {
   }
 
   const cameras = overviewData.cameras;
-  const liveCount = liveCamerasEnabled ? liveSnap.cameras.filter((c) => c.status === 'live').length : cameras.length;
+  const liveCount = liveCamerasEnabled ? liveSnap.cameras.filter((c) => c.status === 'live').length : cameras.filter((c) => c.status === 'live').length;
+  const simulated = cameras.length > 0 && (liveCamerasEnabled ? liveCount === 0 : cameras.every((c) => c.status === 'demo' || c.streamType === 'placeholder' || c.streamType === 'demo_canvas'));
 
   return (
     <section className="space-y-3">
-      {/* Section Header */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-slate-900 tracking-tight flex items-center gap-1.5">
-            <Camera className="w-4 h-4 text-blue-600" />
-            Live Cameras
-          </h3>
-          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-caption font-semibold border ${liveCamerasEnabled && liveCount === 0 ? "bg-slate-50 text-slate-600 border-slate-200" : "bg-emerald-50 text-emerald-700 border-emerald-200"}`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${liveCamerasEnabled && liveCount === 0 ? "bg-slate-400" : "bg-emerald-500 animate-pulse"}`} />
-            {liveCamerasEnabled ? `${liveCount} Live` : '4 Live Feeds'}
-          </span>
-        </div>
-
-        <span className="text-caption font-mono text-slate-400">
-          
-        </span>
-      </div>
+      <p className="text-sm text-slate-600">
+        {simulated ? 'Simulated feeds - no live camera is connected yet.' : `${liveCount} of ${cameras.length} feeds live`}
+      </p>
 
       {/* All 4 Cameras in a Single Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">

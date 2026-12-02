@@ -87,7 +87,7 @@ export const AttendanceMonitoringTab: React.FC<AttendanceMonitoringTabProps> = (
           <span className="font-semibold">Note:</span>
           <p>
             Taken from staff check-ins.
-            RetailEdge AI does <strong>not</strong> use face recognition or cameras to track attendance.
+            RetailOS does <strong>not</strong> use face recognition or cameras to track attendance.
           </p>
         </div>
       </div>

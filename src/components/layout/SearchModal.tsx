@@ -195,7 +195,7 @@ export const SearchModal: React.FC = () => {
 
       <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-caption text-slate-500">
         <span>Press <kbd className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-caption font-mono">ESC</kbd> to close</span>
-        <span>RetailEdge AI Quick Navigator</span>
+        <span>RetailOS Quick Navigator</span>
       </div>
     </Modal>
   );

@@ -18,7 +18,7 @@ import { DEFAULT_QUEUE_RULES_CONFIG } from '../services/mockData';
 
 // Queue Intelligence Subcomponents
 import { QueueHeader } from '../components/queue/QueueHeader';
-import { QueueKpis } from '../components/queue/QueueKpis';
+import { QueueSummary } from '../components/queue/QueueSummary';
 import { LiveCheckoutCamera } from '../components/queue/LiveCheckoutCamera';
 import { CheckoutCounterGrid } from '../components/queue/CheckoutCounterGrid';
 import { CounterDetailModal } from '../components/queue/CounterDetailModal';
@@ -365,10 +365,8 @@ export const QueueIntelligence: React.FC = () => {
         isRefreshing={isRefreshing}
         onOpenRulesConfig={() => setIsRulesDrawerOpen(true)}
         lastUpdated={queueData.lastUpdated}
+        summary={<QueueSummary kpis={queueData.kpis} />}
       />
-
-      {/* 2. Key Performance Indicators (Single Row of 6 Cards) */}
-      <QueueKpis kpis={queueData.kpis} />
 
       {!IS_DEMO_MODE && (
         <MapExplorer
@@ -379,6 +377,7 @@ export const QueueIntelligence: React.FC = () => {
           connected={realtimeStatus === 'live'}
           observedAt={queueData.lastObservationAt}
           cameraPanel={cameraPanel}
+          initialTab="3d"
           initialLayer="queues"
           dataAvailable={explorerData.available || queueData.dataState !== 'unavailable'}
           onOpenCounter={(name) => {

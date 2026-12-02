@@ -18,7 +18,7 @@ export const BackendState: React.FC<Props> = ({ error, onRetry, what = 'This pag
   const Icon = notConfigured ? Settings : offline ? CloudOff : AlertTriangle;
   const title = notConfigured ? 'Backend not configured' : offline ? 'Backend offline' : 'The server could not provide this data';
   const hint = notConfigured
-    ? 'Set VITE_API_URL to the address of the RetailEdge API and rebuild, or run with VITE_DATA_MODE=demo to browse labelled sample data.'
+    ? 'Set VITE_API_URL to the address of the RetailOS API and rebuild, or run with VITE_DATA_MODE=demo to browse labelled sample data.'
     : offline
     ? 'Start the API (python run.py in backend/) - the dashboard never substitutes sample numbers for real ones.'
     : e.message;
@@ -33,7 +33,7 @@ export const BackendState: React.FC<Props> = ({ error, onRetry, what = 'This pag
       </div>
       <h2 className="mt-3 text-sm font-semibold text-slate-900">{title}</h2>
       <p className="mt-1 text-xs text-slate-500">
-        {what} needs data from the RetailEdge server. {hint}
+        {what} needs data from the RetailOS server. {hint}
       </p>
       {e.kind === 'http' && e.requestId && <p className="mt-1 font-mono text-caption text-slate-400">request {e.requestId}</p>}
       {onRetry && (

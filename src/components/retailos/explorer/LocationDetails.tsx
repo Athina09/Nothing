@@ -8,15 +8,19 @@ interface LocationDetailsProps {
   onClear: () => void;
   /** Shown after focusing a location: returns to the whole-store view. */
   onBackToOverview?: () => void;
+  /** Details sit under the map on every screen size (no side column). */
+  stacked?: boolean;
 }
 
 const buttonClass = 'min-h-11 w-full rounded-lg px-3 text-sm font-medium';
 
 /** Side panel on large screens, bottom sheet on small ones. Short labels live on the map; the detail is here. */
-export const LocationDetails: React.FC<LocationDetailsProps> = ({ detail, onSelectShelf, onOpenCounter, onClear, onBackToOverview }) => {
+export const LocationDetails: React.FC<LocationDetailsProps> = ({ detail, onSelectShelf, onOpenCounter, onClear, onBackToOverview, stacked = false }) => {
+  const sideClasses = stacked ? 'lg:border-t lg:border-l-0' : 'lg:border-l lg:border-t-0';
   if (!detail) {
+    if (stacked) return null;
     return (
-      <aside className="hidden border-t border-slate-200 p-5 lg:block lg:border-l lg:border-t-0" data-testid="location-details-empty">
+      <aside className={`hidden border-t border-slate-200 p-5 lg:block ${sideClasses}`} data-testid="location-details-empty">
         <h3 className="text-base font-semibold text-slate-900">Inspect your store</h3>
         <p className="mt-2 text-sm leading-relaxed text-slate-500">Select a zone, shelf or counter, or search for one, to see its details here.</p>
       </aside>
@@ -26,7 +30,7 @@ export const LocationDetails: React.FC<LocationDetailsProps> = ({ detail, onSele
     <aside
       aria-live="polite"
       data-testid="location-details"
-      className="fixed inset-x-0 bottom-0 z-40 max-h-[44vh] overflow-auto rounded-t-2xl border border-slate-200 bg-white p-4 shadow-2xl lg:static lg:z-auto lg:max-h-none lg:rounded-none lg:border-0 lg:border-l lg:p-5 lg:shadow-none"
+      className={`fixed inset-x-0 bottom-0 z-40 max-h-[44vh] overflow-auto rounded-t-lg border border-slate-200 bg-white p-4 shadow-2xl lg:static lg:z-auto lg:max-h-none lg:rounded-none lg:border-0 lg:p-5 lg:shadow-none ${stacked ? 'lg:border-t' : 'lg:border-l'}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">

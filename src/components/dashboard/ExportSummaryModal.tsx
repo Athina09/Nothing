@@ -15,7 +15,7 @@ export const ExportSummaryModal: React.FC = () => {
   const { metrics, alerts } = overviewData;
 
   const exportPayload = {
-    reportTitle: `RetailEdge AI Store Performance Brief - ${selectedStore.name}`,
+    reportTitle: `RetailOS Store Performance Brief - ${selectedStore.name}`,
     generatedAt: new Date().toISOString(),
     store: {
       name: selectedStore.name,
@@ -51,7 +51,7 @@ export const ExportSummaryModal: React.FC = () => {
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(exportPayload, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', `RetailEdge_Summary_${selectedStore.code}_${dateRange}.json`);
+    downloadAnchor.setAttribute('download', `RetailOS_Summary_${selectedStore.code}_${dateRange}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();

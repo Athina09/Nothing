@@ -69,7 +69,7 @@ export const InventoryHeader: React.FC<InventoryHeaderProps> = ({
     const csvContent =
       'data:text/csv;charset=utf-8,' +
       [
-        `# RetailEdge AI - Smart Inventory & Shelf Availability Report`,
+        `# RetailOS - Smart Inventory & Shelf Availability Report`,
         `# Store: ${selectedStore.name} (${selectedStore.code})`,
         `# Period: ${dateRange.toUpperCase()} | Department Filter: ${departmentFilter.toUpperCase()}`,
         `# Generated At: ${new Date().toISOString()}`,
@@ -81,7 +81,7 @@ export const InventoryHeader: React.FC<InventoryHeaderProps> = ({
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `RetailEdge_Inventory_${selectedStore.code}_${dateRange}.csv`);
+    link.setAttribute('download', `RetailOS_Inventory_${selectedStore.code}_${dateRange}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

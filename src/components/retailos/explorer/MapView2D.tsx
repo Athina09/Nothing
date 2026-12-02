@@ -24,9 +24,7 @@ const HOVER = '#475569';
 const EDGE = '#CBD5E1';
 const MIN_LABEL_PX = { w: 44, h: 24 }; // a short label only appears when the fixture is at least this big on screen
 const MIN_DETAIL_PX = 72; // the longer name needs a wider fixture
-const MIN_METRIC_PX = 110;
 const CHAR_WIDTH_RATIO = 0.55; // average glyph width / font size
-const MIN_METRIC_ZOOM = 2.2;
 const FONT_PX = 12;
 
 const keyActivate = (fn: () => void) => (e: React.KeyboardEvent) => {
@@ -68,7 +66,7 @@ export const MapView2D: React.FC<MapView2DProps> = ({ map, locations, selectedId
     const name = fullLabel(s.name);
     const shownName = name.length > maxChars ? `${name.slice(0, Math.max(1, maxChars - 1))}…` : name;
     const metric = metricOf(s.id);
-    const showMetric = showCode && metric !== '' && pxW >= MIN_METRIC_PX && (viewport.zoom >= MIN_METRIC_ZOOM || selectedId === s.id);
+    const showMetric = false; // values live in the details panel; the map keeps short names only
     const badge = badgeOf(s.id);
     const rack = isRack(s);
     const entryExit = s.type === 'entrance' || s.type === 'exit';
@@ -91,8 +89,8 @@ export const MapView2D: React.FC<MapView2DProps> = ({ map, locations, selectedId
         )}
         <rect
           x={r.x} y={r.y} width={r.width} height={r.height} rx={rack ? 3 : 6}
-          fill={entryExit ? (s.type === 'entrance' ? '#DCFCE7' : '#E2E8F0') : fill}
-          stroke={active ? SELECTED : hover ? HOVER : isCounter ? '#A855F7' : EDGE}
+          fill={entryExit ? '#EEF1F4' : fill}
+          stroke={active ? SELECTED : hover ? HOVER : isCounter ? '#94A3B8' : EDGE}
           strokeWidth={(active ? 3 : hover ? 2 : 1) * Math.max(1, unitsPerPx)}
           strokeDasharray={isCounter ? `${5 * unitsPerPx} ${4 * unitsPerPx}` : undefined}
           style={{ transition: 'fill 160ms ease' }}
@@ -103,7 +101,7 @@ export const MapView2D: React.FC<MapView2DProps> = ({ map, locations, selectedId
         {showCode && (
           <text x={rack ? r.x + r.width / 2 : r.x + 8 * Math.max(1, unitsPerPx)} y={rack ? r.y - 6 * unitsPerPx - 2 : r.y + font + 4 * unitsPerPx} textAnchor={rack ? 'middle' : 'start'}
             fontSize={font} fontWeight={700} fill={rack ? '#0F172A' : ink} pointerEvents="none">
-            {entryExit ? (s.type === 'entrance' ? 'ENTRANCE' : 'EXIT') : isCounter ? `POS${loc.label.slice(3)} · ${shortCode(s.name)}` : shortCode(s.name)}
+            {entryExit ? (s.type === 'entrance' ? 'ENTRANCE' : 'EXIT') : isCounter ? (pxW >= 96 ? `POS${loc.label.slice(3)} · ${shortCode(s.name)}` : loc.label) : shortCode(s.name)}
           </text>
         )}
         {showCode && rack && (
@@ -123,8 +121,8 @@ export const MapView2D: React.FC<MapView2DProps> = ({ map, locations, selectedId
         )}
         {badge && isCounter && (
           <g pointerEvents="none">
-            <circle cx={r.x + r.width / 2} cy={r.y + r.height / 2} r={Math.min(r.width, r.height) * 0.22} fill="#FFFFFF" stroke="#A855F7" strokeWidth={2 * Math.max(1, unitsPerPx)} />
-            <text x={r.x + r.width / 2} y={r.y + r.height / 2 + font * 0.45} textAnchor="middle" fontSize={font * 1.5} fontWeight={700} fill="#6B21A8">{badge}</text>
+            <circle cx={r.x + r.width / 2} cy={r.y + r.height / 2} r={Math.min(r.width, r.height) * 0.22} fill="#FFFFFF" stroke="#64748B" strokeWidth={1.5 * Math.max(1, unitsPerPx)} />
+            <text x={r.x + r.width / 2} y={r.y + r.height / 2 + font * 0.45} textAnchor="middle" fontSize={font * 1.5} fontWeight={700} fill="#0F172A">{badge}</text>
           </g>
         )}
       </g>
@@ -132,10 +130,10 @@ export const MapView2D: React.FC<MapView2DProps> = ({ map, locations, selectedId
   };
 
   return (
-    <div ref={wrapRef} className="relative w-full">
+    <div ref={wrapRef} className="relative w-full pt-12">
       <svg
         viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
-        className={`block h-auto max-h-[68vh] w-full select-none ${viewport.dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+        className={`mx-auto block h-auto max-h-[calc(100vh-17rem)] min-h-[340px] w-full select-none ${viewport.dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
         style={{ touchAction: 'pan-y pinch-zoom' }}
         role="group"
         aria-label="Store floor plan"

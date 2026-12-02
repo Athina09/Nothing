@@ -21,7 +21,7 @@ export const AppLayout: React.FC = () => {
   return (
     <div
       className={cn(
-        'min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col font-sans',
+        'min-h-screen bg-[#F4F5F7] text-[#0F172A] flex flex-col font-sans',
         isCopilot && 'h-screen overflow-hidden'
       )}
     >
@@ -71,7 +71,7 @@ export const AppLayout: React.FC = () => {
           ) : !selectedStoreId ? (
             <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-xs font-semibold text-slate-500">
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
-              Connecting to the RetailEdge server...
+              Connecting to the RetailOS server...
             </div>
           ) : (
             <Outlet />

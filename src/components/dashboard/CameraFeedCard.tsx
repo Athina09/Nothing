@@ -181,8 +181,8 @@ export const CameraFeedCard: React.FC<CameraFeedCardProps> = ({ feed, live, live
         );
       case 'demo':
         return (
-          <Badge variant="success" size="sm" dot>
-            LIVE
+          <Badge variant="outline" size="sm">
+            SIMULATED
           </Badge>
         );
       case 'connecting':

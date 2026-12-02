@@ -1,7 +1,7 @@
 {
-  "name": "RetailEdge Staff",
+  "name": "RetailOS Staff",
   "short_name": "RE Staff",
-  "description": "RetailEdge AI Mobile-First Workforce & Operations Assistant",
+  "description": "RetailOS Mobile-First Workforce & Operations Assistant",
   "start_url": "/staff",
   "scope": "/staff",
   "display": "standalone",
