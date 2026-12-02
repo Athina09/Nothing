@@ -88,7 +88,7 @@ export const InventoryKpis: React.FC<InventoryKpisProps> = ({ data, isLoading })
       </Card>
 
       {/* 4. Out-of-Stock Shelves */}
-      <Card hoverEffect className={`p-3.5 flex flex-col justify-between ${kpis.outOfStockShelvesCount > 0 ? "border-red-400 bg-red-50" : "border-slate-200"}`}>
+      <Card hoverEffect className="p-3.5 flex flex-col justify-between border-slate-200">
         <div>
           <div className="flex items-center justify-between text-slate-500 mb-1.5">
             <span className="text-xs font-semibold text-slate-600">Out of Stock</span>
@@ -96,7 +96,7 @@ export const InventoryKpis: React.FC<InventoryKpisProps> = ({ data, isLoading })
               <PackageX className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-red-600 tracking-tight font-sans">
+          <div className="text-xl sm:text-2xl font-semibold text-rose-600 tracking-tight font-sans">
             {kpis.outOfStockShelvesCount}
           </div>
         </div>

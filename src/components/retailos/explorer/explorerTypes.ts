@@ -16,7 +16,7 @@ export const TABS: ReadonlyArray<{ id: ExplorerTab; label: string }> = [
 ];
 
 export const STOCK_LABEL: Record<StockLevel, string> = { healthy: 'Healthy', low: 'Low stock', empty: 'Empty', unknown: 'No reading' };
-export const STOCK_FILL: Record<StockLevel, string> = { healthy: '#DCFCE7', low: '#FDE68A', empty: '#F87171', unknown: '#F1F5F9' };
+export const STOCK_FILL: Record<StockLevel, string> = { healthy: '#DCFCE7', low: '#FEF3C7', empty: '#FEE2E2', unknown: '#F1F5F9' };
 export const STOCK_RANK: Record<StockLevel, number> = { unknown: 0, healthy: 1, low: 2, empty: 3 };
 
 export interface DetailRow { label: string; value: string }

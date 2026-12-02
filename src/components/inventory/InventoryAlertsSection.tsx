@@ -76,7 +76,7 @@ export const InventoryAlertsSection: React.FC<InventoryAlertsSectionProps> = ({
                   isResolved
                     ? 'bg-slate-50/50 border-slate-200/60 opacity-60'
                     : isCritical
-                    ? 'bg-red-50 border-red-300 border-l-4 border-l-red-600 hover:border-red-400'
+                    ? 'bg-rose-50/25 border-rose-200 hover:border-rose-300'
                     : alert.severity === 'warning'
                     ? 'bg-amber-50/20 border-amber-200 hover:border-amber-300'
                     : 'bg-white border-slate-200 hover:border-slate-300'
