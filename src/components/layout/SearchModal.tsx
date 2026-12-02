@@ -61,7 +61,7 @@ export const SearchModal: React.FC = () => {
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Search cameras, shelves, alerts, queues, or zones... (e.g. Almond Milk, Counter 2, CAM-01)"
+          placeholder="Search cameras, shelves, alerts, queues, or zones... (e.g. KitKat, POS02, C01)"
           className="w-full text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
           autoFocus
         />

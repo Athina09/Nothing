@@ -265,7 +265,7 @@ export const LiveCheckoutCamera: React.FC<LiveCheckoutCameraProps> = ({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  {feed.id === 'CAM-03' ? 'Overhead' : 'Side view'}
+                  {feed.id === 'C03' ? 'Overhead' : 'Side view'}
                 </button>
               ))}
             </div>

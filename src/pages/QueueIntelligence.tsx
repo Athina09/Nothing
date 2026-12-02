@@ -2,6 +2,7 @@ import { BackendState } from '../components/common/BackendState';
 import { isAbort } from '../services/api/client';
 import { useLiveRefresh } from '../services/api/realtime';
 import React, { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import { apiService } from '../services/apiService';
 import type {
@@ -26,14 +27,20 @@ import { QueueHistoryPanel } from '../components/queue/QueueHistoryPanel';
 import { StaffingRecommendationPanel } from '../components/queue/StaffingRecommendationPanel';
 import { LiveCheckoutCameraReal } from '../components/queue/LiveCheckoutCameraReal';
 import { IS_DEMO_MODE } from '../services/api/config';
+import { MapExplorer } from '../components/retailos/explorer/MapExplorer';
+import { useExplorerData } from '../components/retailos/explorer/useExplorerData';
 import { StaffDispatchModal } from '../components/queue/StaffDispatchModal';
 import { QueueAlertsSection } from '../components/queue/QueueAlertsSection';
 import { QueueRulesConfigDrawer } from '../components/queue/QueueRulesConfigDrawer';
 import { Card } from '../components/common/Card';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
 
+const LIVE_POLL_MS = 10_000;
+
 export const QueueIntelligence: React.FC = () => {
-  const { selectedStoreId, dateRange, setDateRange } = useStore();
+  const { selectedStoreId, dateRange, setDateRange, realtimeStatus } = useStore();
+  const explorerData = useExplorerData(selectedStoreId);
+  const [, setSearchParams] = useSearchParams();
   const [checkoutSection, setCheckoutSection] = useState<string>('all');
   const [rulesConfig, setRulesConfig] = useState<QueueRulesConfig>(DEFAULT_QUEUE_RULES_CONFIG);
 
@@ -41,7 +48,7 @@ export const QueueIntelligence: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
-  const [selectedFeedId, setSelectedFeedId] = useState<string>('CAM-03');
+  const [selectedFeedId, setSelectedFeedId] = useState<string>('C03');
 
   // Modals & Drawers state
   const [selectedCounter, setSelectedCounter] = useState<CheckoutCounter | null>(null);
@@ -93,7 +100,14 @@ export const QueueIntelligence: React.FC = () => {
     loadData(false);
   }, [loadData]);
 
-  useLiveRefresh(['queue.', 'task.', 'alert.'], () => void loadData(true));
+  useLiveRefresh(['queue.', 'task.', 'alert.', 'TELEMETRY_UPDATED'], () => void loadData(true));
+
+  // Safety net for the 3D view: if the socket drops, still re-read the counters every 10 s (live mode only).
+  useEffect(() => {
+    if (IS_DEMO_MODE) return;
+    const timer = setInterval(() => void loadData(true), LIVE_POLL_MS);
+    return () => clearInterval(timer);
+  }, [loadData]);
 
   // REAL mode: the saved SLA rules live on the server; adopt them (once per change) instead of the built-in defaults.
   const serverRules = queueData?.rulesConfig;
@@ -300,8 +314,36 @@ export const QueueIntelligence: React.FC = () => {
     );
   }
 
+  const showOnMap = (counterId: string) => {
+    setSearchParams({ focus: counterId });
+    document.querySelector('[data-testid="map-explorer"]')?.scrollIntoView({ block: 'start' });
+  };
+
   const currentCameraFeed =
     queueData.cameraFeedsList.find((f) => f.id === selectedFeedId) || queueData.cameraFeed;
+
+  const scene3dCounters = queueData.counters.map((c) => ({
+    counterName: c.counterName,
+    waiting: c.customersWaiting,
+    waitMinutes: c.estimatedWaitMinutes,
+    status: c.status,
+    congestion: c.congestionLevel,
+    onSelect: () => handleSelectCounter(c),
+  }));
+  const cameraPanel = currentCameraFeed ? (
+    <LiveCheckoutCameraReal
+      currentFeed={currentCameraFeed}
+      allFeeds={queueData.cameraFeedsList}
+      onSelectFeed={setSelectedFeedId}
+      waitingCount={queueData.kpis.waitingCustomers}
+      maxWaitMinutes={queueData.kpis.longestQueueWaitMinutes}
+    />
+  ) : (
+    <div className="rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-500">
+      <div className="font-semibold text-slate-700">No checkout camera</div>
+      <p className="mt-1">No camera is registered for the checkout area of this store.</p>
+    </div>
+  );
 
   return (
     <div className="space-y-5 animate-in fade-in duration-300">
@@ -328,6 +370,24 @@ export const QueueIntelligence: React.FC = () => {
       {/* 2. Key Performance Indicators (Single Row of 6 Cards) */}
       <QueueKpis kpis={queueData.kpis} />
 
+      {!IS_DEMO_MODE && (
+        <MapExplorer
+          storeId={selectedStoreId}
+          zones={explorerData.zones}
+          shelves={explorerData.shelves}
+          counters={scene3dCounters}
+          connected={realtimeStatus === 'live'}
+          observedAt={queueData.lastObservationAt}
+          cameraPanel={cameraPanel}
+          initialLayer="queues"
+          dataAvailable={explorerData.available || queueData.dataState !== 'unavailable'}
+          onOpenCounter={(name) => {
+            const counter = queueData.counters.find((c) => c.counterName === name);
+            if (counter) handleSelectCounter(counter);
+          }}
+        />
+      )}
+
       {/* 3. Checkout Counter Stations (Four checkouts displayed in a row) */}
       <CheckoutCounterGrid
         counters={queueData.counters}
@@ -336,10 +396,9 @@ export const QueueIntelligence: React.FC = () => {
         onToggleStatus={handleToggleCounterStatus}
       />
 
-      {/* 4. Camera Feed (Left) & Queue Forecast (Right) */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
-        {currentCameraFeed ? (
-          IS_DEMO_MODE ? (
+      {/* 4. Queue Forecast / history (the live camera is in the visualisation tabs above in REAL mode) */}
+      <div className={`grid grid-cols-1 gap-4 items-stretch ${IS_DEMO_MODE ? 'xl:grid-cols-2' : ''}`}>
+        {IS_DEMO_MODE && currentCameraFeed && (
           <LiveCheckoutCamera
             currentFeed={currentCameraFeed}
             allFeeds={queueData.cameraFeedsList}
@@ -347,20 +406,6 @@ export const QueueIntelligence: React.FC = () => {
             waitingCount={queueData.kpis.waitingCustomers}
             maxWaitMinutes={queueData.kpis.longestQueueWaitMinutes}
           />
-          ) : (
-          <LiveCheckoutCameraReal
-            currentFeed={currentCameraFeed}
-            allFeeds={queueData.cameraFeedsList}
-            onSelectFeed={setSelectedFeedId}
-            waitingCount={queueData.kpis.waitingCustomers}
-            maxWaitMinutes={queueData.kpis.longestQueueWaitMinutes}
-          />
-          )
-        ) : (
-          <div className="rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-500">
-            <div className="font-semibold text-slate-700">No checkout camera</div>
-            <p className="mt-1">No camera is registered for the checkout area of this store.</p>
-          </div>
         )}
 
         {IS_DEMO_MODE ? (
@@ -379,6 +424,7 @@ export const QueueIntelligence: React.FC = () => {
           alerts={queueData.queueAlerts}
           onAcknowledgeAlert={handleAcknowledgeAlert}
           onResolveAlert={handleResolveAlert}
+          onShowOnMap={showOnMap}
         />
 
         <StaffingRecommendationPanel

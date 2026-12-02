@@ -234,6 +234,7 @@ export interface MapSection {
 
 export interface MapShelf {
   shelfId: string;
+  zoneId?: string | null;
   shelfCode: string;
   shelfLabel: string;
   zoneName: string | null;

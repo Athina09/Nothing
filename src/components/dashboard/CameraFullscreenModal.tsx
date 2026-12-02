@@ -59,11 +59,6 @@ export const CameraFullscreenModal: React.FC<CameraFullscreenModalProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-semibold tracking-tight text-white">{feed.name}</h3>
-              {liveMode && live?.isDemo && (
-                <Badge variant="warning" size="sm">
-                  DEMO
-                </Badge>
-              )}
               <Badge variant={liveMode && !streaming ? 'error' : 'success'} size="sm" dot>
                 {liveMode ? (streaming ? 'Live' : live?.status === 'connecting' || live?.status === 'reconnecting' ? 'Connecting' : 'Offline') : 'Live'}
               </Badge>

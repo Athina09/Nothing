@@ -76,8 +76,8 @@ const PLACEHOLDER_STORE: Store = {
 };
 
 const DEMO_NOTIFICATIONS: NotificationItem[] = [
-  { id: 'notif-1', title: 'Artisan Sourdough Out of Stock', detail: 'Shelf B2-Bakery inventory level hit 0 units', timestamp: '5m ago', type: 'critical', read: false },
-  { id: 'notif-2', title: 'Counter 2 Wait Time Spike', detail: 'Wait queue crossed 5 minutes threshold', timestamp: '8m ago', type: 'warning', read: false },
+  { id: 'notif-1', title: 'KitKat Bay R01-L-B02 Out of Stock', detail: 'Shelf R01-L-B02 inventory level hit 0 units', timestamp: '5m ago', type: 'critical', read: false },
+  { id: 'notif-2', title: 'POS02 Wait Time Spike', detail: 'Q02 wait crossed 5 minutes threshold', timestamp: '8m ago', type: 'warning', read: false },
 ];
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

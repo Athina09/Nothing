@@ -153,11 +153,6 @@ export const CameraFeedCard: React.FC<CameraFeedCardProps> = ({ feed, live, live
       if (st === 'live') {
         return (
           <>
-            {live?.isDemo && (
-              <Badge variant="warning" size="sm">
-                DEMO
-              </Badge>
-            )}
             <Badge variant="success" size="sm" dot>
               LIVE
             </Badge>

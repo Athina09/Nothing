@@ -14,7 +14,7 @@ export const ModeBadge: React.FC = () => {
   else if (backendPhase === 'loading') feed = { label: 'Connecting', cls: 'bg-slate-100 text-slate-600 border-slate-200', title: 'Contacting the RetailEdge server' };
   else if (realtimeStatus === 'live') feed = { label: 'Live', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', title: 'Real-time event feed connected' };
   else if (realtimeStatus === 'stale') feed = { label: 'Stale', cls: 'bg-amber-50 text-amber-700 border-amber-200', title: 'No heartbeat from the server recently - data may be out of date' };
-  else if (realtimeStatus === 'idle' && dataMode === 'demo') feed = { label: 'Fixtures', cls: 'bg-amber-50 text-amber-700 border-amber-200', title: 'Built-in demo fixtures, no live feed' };
+  else if (realtimeStatus === 'idle' && dataMode === 'demo') feed = { label: 'Idle', cls: 'bg-slate-100 text-slate-600 border-slate-200', title: 'No live feed connected' };
   else if (realtimeStatus === 'idle') feed = { label: 'No store', cls: 'bg-slate-100 text-slate-600 border-slate-200', title: 'No store is selected, so there is no live feed' };
   else feed = { label: 'Reconnecting', cls: 'bg-amber-50 text-amber-700 border-amber-200', title: 'Real-time feed is reconnecting' };
 

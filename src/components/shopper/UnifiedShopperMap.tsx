@@ -1094,7 +1094,7 @@ export const UnifiedShopperMap: React.FC<UnifiedShopperMapProps> = ({
             <div className="flex items-center gap-2">
               {IS_DEMO_MODE && <button
                 type="button"
-                onClick={() => setCameraModalId('CAM-01')}
+                onClick={() => setCameraModalId('C01')}
                 className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold hover:bg-blue-100 transition-colors flex items-center gap-1 cursor-pointer text-xs"
               >
                 <Video className="w-3 h-3" />

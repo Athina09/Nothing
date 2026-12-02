@@ -15,6 +15,9 @@ import type {
 } from '../types/retail';
 import { InventoryHeader } from '../components/inventory/InventoryHeader';
 import { InventoryKpis } from '../components/inventory/InventoryKpis';
+import { MapExplorer } from '../components/retailos/explorer/MapExplorer';
+import { useExplorerData } from '../components/retailos/explorer/useExplorerData';
+import { useSearchParams } from 'react-router-dom';
 import { LiveShelfCameraMonitoring } from '../components/inventory/LiveShelfCameraMonitoring';
 import { LiveShelfCameraReal } from '../components/inventory/LiveShelfCameraReal';
 import { IS_DEMO_MODE } from '../services/api/config';
@@ -28,7 +31,9 @@ import { ShelfInspectionModal } from '../components/inventory/ShelfInspectionMod
 import { ProductDetailDrawer } from '../components/inventory/ProductDetailDrawer';
 
 export const SmartInventory: React.FC = () => {
-  const { selectedStoreId, dateRange } = useStore();
+  const { selectedStoreId, dateRange, realtimeStatus } = useStore();
+  const explorerData = useExplorerData(selectedStoreId);
+  const [, setSearchParams] = useSearchParams();
   const [departmentFilter, setDepartmentFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [inventoryData, setInventoryData] = useState<SmartInventoryData | null>(null);
@@ -38,8 +43,8 @@ export const SmartInventory: React.FC = () => {
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
   // Selected entities for drilldowns
-  const [selectedShelfId, setSelectedShelfId] = useState<string>('shf-a4');
-  const [selectedCameraId, setSelectedCameraId] = useState<string>('CAM-02');
+  const [selectedShelfId, setSelectedShelfId] = useState<string>('shf-r01-l-b02');
+  const [selectedCameraId, setSelectedCameraId] = useState<string>('SV01');
 
   // Modals & Drawers state
   const [isCreateTaskModalOpen, setIsCreateTaskModalOpen] = useState(false);
@@ -222,6 +227,24 @@ export const SmartInventory: React.FC = () => {
       {/* 2. Key Inventory Metrics (Single Row of 6 Cards) */}
       <InventoryKpis data={inventoryData} isLoading={isLoading} />
 
+      {!IS_DEMO_MODE && (
+        <MapExplorer
+          storeId={selectedStoreId}
+          zones={explorerData.zones}
+          shelves={explorerData.shelves.length ? explorerData.shelves : inventoryData?.shelves ?? []}
+          counters={[]}
+          connected={realtimeStatus === 'live'}
+          initialLayer="inventory"
+          dataAvailable={explorerData.available}
+          onSelectionChange={(sel) => {
+            if (sel?.kind !== 'shelf') return;
+            setSelectedShelfId(sel.id);
+            const shelf = inventoryData?.shelves.find((x) => x.id === sel.id);
+            if (shelf?.associatedCameraId) setSelectedCameraId(shelf.associatedCameraId);
+          }}
+        />
+      )}
+
       {/* 3. Live Optical Shelf Camera Feed (Left) & Planogram match Inspector (Right) */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
         {IS_DEMO_MODE ? (
@@ -256,6 +279,10 @@ export const SmartInventory: React.FC = () => {
                 onAcknowledgeAlert={handleAcknowledgeAlert}
                 onResolveAlert={handleResolveAlert}
                 onCreateTaskFromAlert={handleCreateTaskFromAlert}
+                onShowOnMap={(shelfId) => {
+                  setSearchParams({ focus: shelfId });
+                  document.querySelector('[data-testid="map-explorer"]')?.scrollIntoView({ block: 'start' });
+                }}
               />
             }
           />

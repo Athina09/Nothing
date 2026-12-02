@@ -18,12 +18,15 @@ interface QueueAlertsSectionProps {
   alerts: QueueAlert[];
   onAcknowledgeAlert: (alertId: string) => void;
   onResolveAlert: (alertId: string) => void;
+  /** Takes the user to the alert's counter on the map. */
+  onShowOnMap?: (counterId: string) => void;
 }
 
 export const QueueAlertsSection: React.FC<QueueAlertsSectionProps> = ({
   alerts,
   onAcknowledgeAlert,
   onResolveAlert,
+  onShowOnMap,
 }) => {
   const [filter, setFilter] = useState<'all' | 'active' | 'acknowledged' | 'resolved'>('all');
 
@@ -139,6 +142,16 @@ export const QueueAlertsSection: React.FC<QueueAlertsSectionProps> = ({
 
                     <td className="py-3 px-3 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1.5">
+                        {onShowOnMap && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onShowOnMap(alert.counterId)}
+                            className="h-6 px-2 text-caption border-blue-200 text-blue-700 hover:bg-blue-50"
+                          >
+                            Show on map
+                          </Button>
+                        )}
                         {isActive && (
                           <Button
                             variant="outline"

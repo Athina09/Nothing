@@ -44,7 +44,7 @@ export const CopilotRightPanel: React.FC<CopilotRightPanelProps> = ({ isOpen = t
           </div>
           <span className={`flex items-center gap-1.5 text-xs font-semibold ${live ? 'text-emerald-600' : 'text-amber-600'}`} data-testid="telemetry-feed">
             <span className={`h-2 w-2 rounded-full ${live ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
-            {isDemo ? 'Demo data' : feedLabel}
+            {feedLabel}
           </span>
         </div>
 

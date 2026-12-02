@@ -254,6 +254,7 @@ export function adaptQueue(
         status: e.availability === 'busy' ? 'busy' : e.availability === 'available' ? 'available' : 'off_shift',
       }),
     ),
+    lastObservationAt: strOrNull(meta.lastObservationAt),
     lastUpdated: meta.lastObservationAt ? timeAgo(meta.lastObservationAt) : 'No observation yet',
     dataState: (meta.dataState as QueueIntelligenceData['dataState']) ?? 'unavailable',
     dataNote: strOrNull(meta.note) ?? undefined,

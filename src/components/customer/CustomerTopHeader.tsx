@@ -126,9 +126,6 @@ export const CustomerTopHeader: React.FC<Props> = ({ store, stores, openStatus, 
                         <span className="block truncate text-[11px] text-[#64748B]">
                           {[s.address, s.city].filter(Boolean).join(', ') || s.code}
                         </span>
-                        {s.isDemo && (
-                          <span className="mt-0.5 block text-[10px] font-bold uppercase text-amber-700">Demo store</span>
-                        )}
                       </span>
                       {s.id === store.id && <Check className="h-4 w-4 shrink-0 text-blue-600" />}
                     </button>

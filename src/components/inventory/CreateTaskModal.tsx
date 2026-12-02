@@ -81,7 +81,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
       productId: currentProduct?.id || 'prod-01',
       productName: currentProduct?.name || 'Product',
       sku: currentProduct?.sku || 'SKU-GEN',
-      shelfId: currentShelf?.id || 'shf-a4',
+      shelfId: currentShelf?.id || 'shf-r01-l-b02',
       shelfCode: currentShelf?.shelfCode || 'Shelf A4',
       department: currentProduct?.department || 'General',
       priority,

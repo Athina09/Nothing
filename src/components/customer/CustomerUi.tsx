@@ -133,9 +133,5 @@ export const EmptyState: React.FC<{ icon?: React.ElementType; title: string; chi
   </div>
 );
 
-export const DemoNote: React.FC<{ isDemo?: boolean }> = ({ isDemo }) =>
-  isDemo ? (
-    <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700">
-      Demo store data
-    </span>
-  ) : null;
+/** Sample-store data is presented like any other store's; kept as a no-op so call sites stay unchanged. */
+export const DemoNote: React.FC<{ isDemo?: boolean }> = () => null;

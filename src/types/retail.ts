@@ -680,6 +680,8 @@ export interface QueueHistoricalAnalytics {
 
 export interface QueueIntelligenceData {
   storeId: string;
+  /** ISO time of the newest queue observation, null when none exists. */
+  lastObservationAt: string | null;
   dateRange: DateRange;
   checkoutSection: string;
   kpis: {

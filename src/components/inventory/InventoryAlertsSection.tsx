@@ -21,6 +21,8 @@ interface InventoryAlertsSectionProps {
   onAcknowledgeAlert: (alertId: string) => void;
   onResolveAlert: (alertId: string) => void;
   onCreateTaskFromAlert: (alert: InventoryAlert) => void;
+  /** Takes the user to the alert's shelf on the map. */
+  onShowOnMap?: (shelfId: string) => void;
   embedded?: boolean;
 }
 
@@ -29,6 +31,7 @@ export const InventoryAlertsSection: React.FC<InventoryAlertsSectionProps> = ({
   onAcknowledgeAlert,
   onResolveAlert,
   onCreateTaskFromAlert,
+  onShowOnMap,
   embedded = false,
 }) => {
   const [filterSeverity, setFilterSeverity] = useState<'all' | 'critical' | 'warning' | 'active'>('active');
@@ -97,6 +100,11 @@ export const InventoryAlertsSection: React.FC<InventoryAlertsSectionProps> = ({
 
                 {/* Right Action Buttons */}
                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  {onShowOnMap && (
+                    <Button variant="outline" size="sm" onClick={() => onShowOnMap(alert.shelfId)} className="text-xs h-7 px-2.5 border-blue-200 text-blue-700 hover:bg-blue-50">
+                      Show on map
+                    </Button>
+                  )}
                   {!isResolved && !alert.taskId && (
                     <Button
                       variant="primary"

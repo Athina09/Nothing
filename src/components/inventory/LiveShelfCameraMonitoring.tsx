@@ -25,11 +25,11 @@ interface LiveShelfCameraMonitoringProps {
 }
 
 const DEFAULT_SHELF_CAMERA: CameraFeed = {
-  id: 'CAM-02',
-  name: 'Camera 02 — Smart Shelves',
-  cameraCode: 'CAM-SHF-02',
+  id: 'SV01',
+  name: 'SV01 — Shelf view R01-R02',
+  cameraCode: 'SV01',
   type: 'shelf',
-  zone: 'Aisle 3 (Dairy & Cold Beverages)',
+  zone: 'Racks R01-R02',
   resolution: '2560x1440 @ 25fps',
   streamType: 'demo_canvas',
   fps: 25,
@@ -239,7 +239,7 @@ export const LiveShelfCameraMonitoring: React.FC<LiveShelfCameraMonitoringProps>
             <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold">
               <span className="text-slate-400">Feed:</span>
               <select
-                value={activeCamera?.id || 'CAM-02'}
+                value={activeCamera?.id || 'SV01'}
                 onChange={(e) => onSelectCameraId(e.target.value)}
                 className="bg-transparent text-slate-800 font-semibold focus:outline-none cursor-pointer"
               >

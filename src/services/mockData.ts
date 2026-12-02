@@ -2490,6 +2490,7 @@ export function getMockQueueIntelligenceData(
 
   return {
     storeId,
+    lastObservationAt: null,
     dateRange,
     checkoutSection,
     kpis: {

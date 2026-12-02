@@ -13,9 +13,11 @@ import { DataNotice } from '../components/common/BackendState';
 import { ShopperAiInsightsPanel } from '../components/shopper/ShopperAiInsightsPanel';
 import { FootfallChart } from '../components/shopper/FootfallChart';
 import { DepartmentDwellChart } from '../components/shopper/DepartmentDwellChart';
+import { MapExplorer } from '../components/retailos/explorer/MapExplorer';
+import { useExplorerData } from '../components/retailos/explorer/useExplorerData';
 
 export const ShopperAnalytics: React.FC = () => {
-  const { selectedStoreId, dateRange, setDateRange } = useStore();
+  const { selectedStoreId, dateRange, setDateRange, realtimeStatus } = useStore();
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDayFilter>('all_day');
   const [shopperData, setShopperData] = useState<ShopperAnalyticsData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -49,6 +51,8 @@ export const ShopperAnalytics: React.FC = () => {
 
   useLiveRefresh(['footfall.', 'occupancy.'], () => void loadShopperData(true));
 
+  const explorerData = useExplorerData(selectedStoreId);
+
   const handleRefresh = async () => {
     await loadShopperData(true);
   };
@@ -74,6 +78,20 @@ export const ShopperAnalytics: React.FC = () => {
 
       {/* 2. Key Shopper Metrics (Single Row of 6 Cards) */}
       <ShopperKpis data={shopperData} isLoading={isLoading} />
+
+      {shopperData && !IS_DEMO_MODE && (
+        <MapExplorer
+          storeId={selectedStoreId}
+          zones={explorerData.zones.length ? explorerData.zones : shopperData.zones}
+          shelves={explorerData.shelves}
+          counters={[]}
+          connected={realtimeStatus === 'live'}
+          initialLayer="occupancy"
+          dataAvailable={shopperData.dataState !== 'unavailable'}
+          externalSelectedId={selectedZoneId}
+          onSelectionChange={(sel) => setSelectedZoneId(sel?.zoneId ?? null)}
+        />
+      )}
 
       {/* 3. Core Store Floor Plan Workspace (Panoramic Full-Width or Split with AI Insights) */}
       {shopperData && (
