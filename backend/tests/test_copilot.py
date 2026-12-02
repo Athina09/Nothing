@@ -105,14 +105,14 @@ def test_offline_provider_is_reported_not_hidden(tmp_path):
 
 # ------------------------------------------------------------------ tool loop + grounding
 def test_tool_call_then_grounded_answer(tmp_path, fake):
-    fake.call("get_low_stock_shelves").say("4 shelves need restocking. Shelf B2-Bakery is empty with 0 units visible.")
+    fake.call("get_low_stock_shelves").say("4 shelves need restocking. R01-L-B02 is empty with 0 units visible.")
     with app_client(tmp_path, fake) as c:
         m = ask(c, "Which shelves need restocking?")["message"]
         assert m["copilot"]["mode"] == "llm_tools" and m["copilot"]["groundingCheck"]["passed"] is True
         assert [t["name"] for t in m["toolCalls"]] == ["get_low_stock_shelves"]
-        assert m["richPayload"]["type"] == "shelf_cards" and any(s["shelfCode"] == "Shelf B2-Bakery" and s["stock"] == 0 for s in m["richPayload"]["data"])
+        assert m["richPayload"]["type"] == "shelf_cards" and any(s["shelfCode"] == "R01-L-B02" and s["stock"] == 0 for s in m["richPayload"]["data"])
         gs = m["groundingSources"][0]
-        assert gs["module"] == "smart_inventory" and gs["storeName"] and gs["lastUpdated"] and "Shelf B2-Bakery" in gs["telemetryEvidence"]
+        assert gs["module"] == "smart_inventory" and gs["storeName"] and gs["lastUpdated"] and "R01-L-B02" in gs["telemetryEvidence"]
         # the model received the tool schema, the store is not a tool argument, and the result was wrapped as untrusted data
         req = fake.requests[0]
         names = {t["function"]["name"] for t in req["tools"]}
@@ -127,7 +127,7 @@ def test_invented_numbers_are_caught_and_replaced(tmp_path, fake):
         m = ask(c, "Which shelves need restocking?")["message"]
         g = m["copilot"]["groundingCheck"]
         assert g["passed"] is False and "17" in g["ungroundedNumbers"] and "43" in g["ungroundedNumbers"]
-        assert "17 shelves" not in m["content"] and "Shelf B2-Bakery" in m["content"]
+        assert "17 shelves" not in m["content"] and "R01-L-B02" in m["content"]
 
 
 def test_thousands_separators_are_one_number():
@@ -157,7 +157,7 @@ def test_model_claiming_no_access_is_overruled_by_the_database(tmp_path, fake):
 
 
 def test_invalid_and_unknown_tool_calls_come_back_as_errors(tmp_path, fake):
-    fake.call("drop_table", name="x").call("get_shelf_details", shelf="B2", store_id="store-kor-102").call("get_queue_status").say("Counter 2 has 6 people waiting.")
+    fake.call("drop_table", name="x").call("get_shelf_details", shelf="R01-L-B02", store_id="store-kor-102").call("get_queue_status").say("Counter 2 has 6 people waiting.")
     with app_client(tmp_path, fake) as c:
         m = ask(c, "How is the queue?")["message"]
         errs = {t["name"]: t["result"]["error"] for t in m["toolResults"]}
@@ -199,10 +199,10 @@ def count_tasks(c):
 
 
 def test_write_tool_only_previews_then_confirm_executes_once(tmp_path, fake):
-    fake.call("create_replenishment_task", shelf="E1", employee="Siddharth Rao").say("I prepared the task.")
+    fake.call("create_replenishment_task", shelf="R04-L-B02", employee="Siddharth Rao").say("I prepared the task.")
     with app_client(tmp_path, fake) as c:
         before = count_tasks(c)
-        m = ask(c, "Create a restock task for shelf E1 and give it to Siddharth Rao")["message"]
+        m = ask(c, "Create a restock task for shelf R04-L-B02 and give it to Siddharth Rao")["message"]
         pv = m["actionPreview"]
         assert pv["status"] == "awaiting_confirmation" and pv["params"]["employeeName"] == "Siddharth Rao" and "Confirm" in m["content"]
         assert count_tasks(c) == before, "preparing must not change anything"

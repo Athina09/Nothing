@@ -105,13 +105,13 @@ def test_seed_is_explicit_idempotent_and_never_overwrites(settings):
 def test_seeded_pages_and_demo_flag(seeded):
     assert seeded.get("/api/system/status").json()["demoDataPresent"] is True
     ov = seeded.get("/api/stores/store-blr-104/overview").json()
-    assert ov["metrics"]["outOfStockShelvesCount"] == 1  # Sourdough: 0 detected
+    assert ov["metrics"]["outOfStockShelvesCount"] == 1  # KitKat bay R01-L-B02: 0 detected
     assert ov["metrics"]["lowStockShelvesCount"] >= 3
     assert ov["connection"]["status"] == "disconnected"  # seed does not claim a live pipeline
     assert all(c["status"] == "offline" for c in ov["cameras"])
     inv = seeded.get("/api/stores/store-blr-104/inventory").json()
-    sourdough = next(s for s in inv["shelves"] if s["shelfCode"] == "Shelf B2-Bakery")
-    assert sourdough["condition"] == "out_of_stock" and sourdough["detectedVisibleUnits"] == 0
+    kitkat = next(s for s in inv["shelves"] if s["shelfCode"] == "R01-L-B02")
+    assert kitkat["condition"] == "out_of_stock" and kitkat["detectedVisibleUnits"] == 0
     q = seeded.get("/api/stores/store-blr-104/queue-intelligence").json()
     assert q["kpis"]["totalCounters"] == 4 and q["kpis"]["longestWaitMinutes"] > 4.5
     c2 = next(c for c in q["counters"] if c["id"] == "cnt-02")
@@ -126,7 +126,7 @@ def test_insights_actions_and_task_creation(seeded):
     ins = seeded.get("/api/stores/store-blr-104/insights").json()
     assert ins["footfallForecast"]["available"] is False and ins["footfallForecast"]["requiredDays"] == 14  # no forecast model yet, history is reported honestly
     derived = [i for i in ins["insights"] if i["source"] == "derived"]
-    assert any("B2-Bakery" in i["title"] and i["severity"] == "critical" for i in derived), "an empty shelf in the observations must produce an insight"
+    assert any("R01-L-B02" in i["title"] and i["severity"] == "critical" for i in derived), "an empty shelf in the observations must produce an insight"
     assert all(i["evidence"]["metricsTable"] and i["evidence"]["triggerRule"] for i in derived), "every derived insight states the rule and the measured values"
     assert any(o["type"] == "shelf_velocity" for o in ins["opportunities"])
     iid = ins["insights"][0]["id"]
@@ -161,7 +161,7 @@ def test_customer_assistance_creates_real_task(seeded):
     assert seeded.get("/api/public/stores/store-blr-104/queues").status_code == 200
     assert seeded.get("/api/public/stores/store-blr-104/layout").json()["zones"]
     assert len(seeded.get("/api/public/stores/store-blr-104/offers").json()) == 2
-    assert seeded.get("/api/public/stores/store-blr-104/products", params={"q": "almond"}).json()[0]["name"].startswith("Organic")
+    assert seeded.get("/api/public/stores/store-blr-104/products", params={"q": "kitkat"}).json()[0]["name"].startswith("Nestle")
 
 
 # (the Phase-4 /api/copilot/actions/preview test was replaced by the Phase 5 two-phase tests in tests/test_copilot.py: actions are now prepared only by the Copilot's own tools)

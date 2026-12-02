@@ -60,7 +60,7 @@ class InsightDeriver:
                 "recommended_action": "Send a cashier to this counter or direct shoppers to a shorter lane.",
                 "evidence": ev(f"{c['name']} has {n} customers waiting.", "Queue camera measurements", "Latest observation",
                                [("Customers waiting", str(n), f"<= {max_len}" if max_len is not None else "—"), ("Estimated wait", f"{wait} min" if wait is not None else "—", f"<= {warn_w} min" if warn_w is not None else "—")],
-                               "queue length above the maximum, or estimated wait above the SLA", "Customers abandon long queues.", "/queue-intelligence", "Queue Intelligence", last)})
+                               "queue length above the maximum, or estimated wait above the SLA", "Customers abandon long queues.", f"/queue-intelligence?focus={c['id']}", "Queue Intelligence", last)})
         return out
 
     def _inventory(self, store_id: str) -> List[Dict[str, Any]]:
@@ -81,7 +81,7 @@ class InsightDeriver:
                 "recommended_action": f"Restock {s['shelfCode']} from the stockroom.",
                 "evidence": ev(f"{s['shelfCode']} is {cond.replace('_', ' ')}.", "Shelf observations", "Latest observation",
                                [("Visible units", str(units) if units is not None else "—", "—"), ("Shelf capacity", str(cap) if cap is not None else "—", "—"), ("Availability", f"{pct}%" if pct is not None else "—", "—")],
-                               "visible units below the low-stock threshold", "Shoppers cannot buy what is not on the shelf.", "/smart-inventory", "Smart Inventory", s.get("lastObservationAt"))})
+                               "visible units below the low-stock threshold", "Shoppers cannot buy what is not on the shelf.", f"/smart-inventory?focus={s['id']}", "Smart Inventory", s.get("lastObservationAt"))})
         return out
 
     def _cameras(self, store_id: str) -> List[Dict[str, Any]]:
@@ -124,7 +124,7 @@ class InsightDeriver:
             mean = d.get("meanDwellSeconds")
             opps.append({"id": f"OPP-traffic-{top['id']}", "title": f"{top['name']} draws the most visits", "zone": top["name"], "type": "high_traffic", "metricLabel": "visits today",
                          "metricValue": str(top["visitors"]), "observation": f"{top['visitors']} visits measured" + (f", mean stay {round(mean)} s." if mean else "."),
-                         "opportunityNote": "Busiest measured zone: keep it stocked and staffed.", "actionLabel": "Open Shopper Analytics", "targetUrl": "/shopper-analytics"})
+                         "opportunityNote": "Busiest measured zone: keep it stocked and staffed.", "actionLabel": "Open Shopper Analytics", "targetUrl": f"/shopper-analytics?focus={top['id']}"})
         covered = {r[0] for r in self.db.execute(select(CameraZone.store_zone_id, CameraZone.polygon).where(CameraZone.store_id == store_id).where(CameraZone.enabled.is_(True)))
                    if r[0] and r[1] and len(r[1]) >= 3}  # visits are measured by polygons; an entrance line counts crossings, not visits
         if len(visited) >= 2:
@@ -133,7 +133,7 @@ class InsightDeriver:
             for z in quiet[:2]:
                 opps.append({"id": f"OPP-cold-{z['id']}", "title": f"No visits measured in {z['name']}", "zone": z["name"], "type": "cold_spot", "metricLabel": "visits today", "metricValue": "0",
                              "observation": f"Other zones recorded visits ({len(visited)} of {len(zones)}) but none were measured here.", "opportunityNote": "Check the camera covers this zone, or review the layout.",
-                             "actionLabel": "Open Shopper Analytics", "targetUrl": "/shopper-analytics"})
+                             "actionLabel": "Open Shopper Analytics", "targetUrl": f"/shopper-analytics?focus={z['id']}"})
         return insights, opps
 
     # ------------------------------------------------------------------ sync + outputs
@@ -144,10 +144,10 @@ class InsightDeriver:
         for s in specs:
             if s["category"] == "queue_intelligence":
                 opps.append({"id": f"OPP-{s['key']}", "title": s["title"], "zone": s["zone"], "type": "bottleneck", "metricLabel": "waiting", "metricValue": s["summary"].split(" waiting")[0],
-                             "observation": s["summary"], "opportunityNote": s["recommended_action"], "actionLabel": "Open Queue Intelligence", "targetUrl": "/queue-intelligence"})
+                             "observation": s["summary"], "opportunityNote": s["recommended_action"], "actionLabel": "Open Queue Intelligence", "targetUrl": f"/queue-intelligence?focus={s['key'].split('-', 1)[1]}"})
             elif s["category"] == "inventory":
                 opps.append({"id": f"OPP-{s['key']}", "title": s["title"], "zone": s["zone"] or "Shelf", "type": "shelf_velocity", "metricLabel": "visible units", "metricValue": s["summary"].split(" of")[0],
-                             "observation": s["summary"], "opportunityNote": s["recommended_action"], "actionLabel": "Open Smart Inventory", "targetUrl": "/smart-inventory"})
+                             "observation": s["summary"], "opportunityNote": s["recommended_action"], "actionLabel": "Open Smart Inventory", "targetUrl": f"/smart-inventory?focus={s['key'].split('-', 1)[1]}"})
         return specs, opps[:8]
 
     def sync(self, store_id: str) -> List[Dict[str, Any]]:

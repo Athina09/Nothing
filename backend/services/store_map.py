@@ -232,7 +232,7 @@ def _shelf_label(g: Graph, shelf_id: str) -> Dict[str, Any]:
     z = g.zones.get(sh.zone_id or "") if sh else None
     code = (sh.shelf_code if sh else shelf_id) or shelf_id
     short = code.replace("Shelf ", "", 1)
-    aisle = f"Aisle {z.aisle_number}" if z and z.aisle_number else (z.name if z else None)
+    aisle = (f"Rack {z.name.split(' - ')[0]}" if " - " in z.name else f"Aisle {z.aisle_number}") if z and z.aisle_number else (z.name if z else None)
     return {"shelfId": shelf_id, "shelfCode": code, "shelfLabel": short, "section": z.category if z else (sh.department if sh else None),
             "aisleLabel": aisle, "zoneId": z.id if z else None, "display": f"{aisle}, Shelf {short}" if aisle else f"Shelf {short}"}
 
@@ -493,7 +493,8 @@ def validate(g: Graph) -> Dict[str, Any]:
 FRONT_TYPES = {"entrance": "entrance", "exit": "exit", "checkout": "checkout", "help_desk": "help_desk"}
 
 
-def build_prototype_layout(db: Session, store_id: str, meters_per_unit: float = 0.05, replace: bool = False) -> Dict[str, Any]:
+def build_prototype_layout(db: Session, store_id: str, meters_per_unit: float = 0.05, replace: bool = False,
+                           extra_paths: Sequence[Sequence[Tuple[float, float, bool]]] = ()) -> Dict[str, Any]:
     """Derive a walkway graph from the store's configured zones and persist it as a versioned PROTOTYPE layout.
 
     Pattern: each aisle zone holds one gondola (two shelf faces); walkways run between gondolas, along the back and along the front
@@ -515,7 +516,7 @@ def build_prototype_layout(db: Session, store_id: str, meters_per_unit: float = 
     lid = f"layout-{store_id}-v{version}"
     W, H = float(store.map_width), float(store.map_height)
     layout = StoreLayout(id=lid, store_id=store_id, version=version, name=f"{store.name} floor plan", width=W, height=H, meters_per_unit=meters_per_unit,
-                         is_active=True, is_prototype=True, notes="Configured prototype floor plan derived from the store's zones - not a surveyed drawing.")
+                         is_active=True, is_prototype=True, notes="Floor plan derived from the store zones.")
     db.add(layout)
     db.flush()
 
@@ -599,6 +600,7 @@ def build_prototype_layout(db: Session, store_id: str, meters_per_unit: float = 
     front_pts.sort()
     for (_, a), (_, b) in zip(front_pts, front_pts[1:]):
         edges.append((a, b, "the Main Aisle"))
+    _add_perimeter_walkways(nodes, edges, extra_paths, lid)
     for n in nodes.values():
         db.add(n)
     db.flush()
@@ -620,9 +622,58 @@ def build_prototype_layout(db: Session, store_id: str, meters_per_unit: float = 
             db.add(ShelfPlacement(layout_id=lid, shelf_id=s.id, x=round(x0 if face == "left" else x0 + gw / 2, 1), y=round(top + 3, 1), width=round(gw / 2, 1),
                                   height=round(hh - 6, 1), access_node_id=acc, face=face))
             placed += 1
+    dept_placed = _place_department_shelves(db, lid, zones, by_zone, list(nodes.values()), {z.id for z, *_ in gond})
+    placed += sum(len(by_zone[z]) for z in dept_placed)
     db.flush()
     return {"layoutId": lid, "version": version, "created": True, "nodes": len(nodes), "edges": len(seen), "shelvesPlaced": placed,
-            "shelvesNotPlaced": [s.shelf_code for s in shelves if s.zone_id not in segs_per]}
+            "shelvesNotPlaced": [s.shelf_code for s in shelves if s.zone_id not in segs_per and s.zone_id not in dept_placed]}
+
+
+def _add_perimeter_walkways(nodes: Dict[str, MapNode], edges: List[Tuple[str, str, str]], paths: Sequence[Sequence[Tuple[float, float, bool]]], lid: str,
+                            step: float = 60.0) -> None:
+    """Add polyline walkways (subdivided so every department has a close access node); `join` waypoints link to the nearest lane/cross-aisle node."""
+    lane_nodes = list(nodes.values())
+    for path in paths:
+        prev: Optional[str] = None
+        points: List[Tuple[float, float, bool]] = []
+        for i, (x, y, join) in enumerate(path):
+            if i:
+                px, py, _ = path[i - 1]
+                pieces = max(1, math.ceil(math.hypot(x - px, y - py) / step))
+                points += [(px + (x - px) * k / pieces, py + (y - py) * k / pieces, False) for k in range(1, pieces)]
+            points.append((x, y, join))
+        for x, y, join in points:
+            key = f"W{round(x, 1)}-{round(y, 1)}"
+            if key not in nodes:
+                nodes[key] = MapNode(id=f"{lid}:{key}", layout_id=lid, x=round(x, 1), y=round(y, 1), node_type="shelf_access", label=None, zone_id=None, is_start_point=False)
+            if prev is not None and prev != nodes[key].id:
+                edges.append((prev, nodes[key].id, "the perimeter walkway"))
+            if join and lane_nodes:
+                near = min(lane_nodes, key=lambda n: math.hypot(n.x - x, n.y - y))
+                edges.append((nodes[key].id, near.id, "the perimeter walkway"))
+            prev = nodes[key].id
+
+
+def _place_department_shelves(db: Session, lid: str, zones: Sequence[StoreZone], by_zone: Dict[str, List[Shelf]],
+                              nodes: Sequence[MapNode], gondola_zone_ids: set) -> set:
+    """Shelves in perimeter department zones (dairy bank, produce, counters ...) take a slice of their zone, reached from the nearest walkway node."""
+    walkable = [n for n in nodes if n.node_type in ("junction", "shelf_access")]
+    placed: set = set()
+    for z in zones:
+        group = by_zone.get(z.id, [])
+        if z.id in gondola_zone_ids or z.zone_type != "department" or not group or z.width <= 0 or z.height <= 0 or not walkable:
+            continue
+        vertical = z.height > z.width
+        n = len(group)
+        for i, sh in enumerate(group):
+            x, y = (z.x, z.y + z.height / n * i) if vertical else (z.x + z.width / n * i, z.y)
+            w, h = (z.width, z.height / n) if vertical else (z.width / n, z.height)
+            cx, cy = x + w / 2, y + h / 2
+            acc = min(walkable, key=lambda nd: math.hypot(nd.x - cx, nd.y - cy))
+            db.add(ShelfPlacement(layout_id=lid, shelf_id=sh.id, x=round(x, 1), y=round(y, 1), width=round(w, 1), height=round(h, 1),
+                                  access_node_id=acc.id, face="left" if cx < acc.x else "right"))
+        placed.add(z.id)
+    return placed
 
 
 def delete_layouts(db: Session, store_id: str) -> None:

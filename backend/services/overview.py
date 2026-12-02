@@ -180,12 +180,7 @@ class OverviewService:
                 continue
             age = int((now - at).total_seconds())
             fresh[k] = {"lastObservationAt": at, "ageSeconds": age, "state": "fresh" if age <= self.STALE_AFTER[k] else "stale"}
-        if store.data_mode == "demo":
-            for v in fresh.values():
-                v["note"] = "seeded demo fixture"
         notes: List[Dict[str, Any]] = []
-        if store.data_mode == "demo":
-            notes.append({"module": "all", "level": "info", "message": "DEMO store: every value comes from seeded fixtures, not from cameras."})
         if occ["status"] in ("uncertain", "stale", "unknown") and occ["estimate"] is not None:
             notes.append({"module": "occupancy", "level": "warning", "message": f"Occupancy is an estimate ({occ['status']}): {occ['reason']}"})
         if not occ["entranceCameras"]:

@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 from core.config import Settings, get_settings
 from database import manage
 from database.base import SOURCE_DEMO
+from database import retailos_layout as layout
 from database.connection import Database
 from database.models import (
     Alert, Attendance, Camera, CameraStatus, CameraZoneMapping, CheckoutCounter, CustomerAssistanceRequest,
@@ -38,26 +39,6 @@ log = logging.getLogger("retailedge.seed")
 STORE_ID = "store-blr-104"
 SECOND_STORE_ID = "store-kor-102"
 
-ZONES = [
-    ("zone-entrance", "Store Entrance & Foyer", "entrance", None, 50, 480, 120, 45, "#10B981", 40, [], "Main entrance"),
-    ("zone-exit", "Store Exit", "exit", None, 630, 480, 120, 45, "#64748B", 40, [], "Exit & security gate"),
-    ("zone-help", "Customer Service", "help_desk", None, 200, 480, 100, 45, "#3B82F6", 20, [], "Help desk"),
-    ("zone-aisle-1", "Aisle 1 - Fresh Produce", "aisle", 1, 60, 100, 90, 320, "#10B981", 45, ["Shelf G1-Fresh"], "Fruits and vegetables"),
-    ("zone-aisle-2", "Aisle 2 - Dairy", "aisle", 2, 180, 100, 90, 320, "#0EA5E9", 40, ["Shelf D3-Dairy"], "Milk, yogurt, cheese"),
-    ("zone-aisle-3", "Aisle 3 - Bakery", "aisle", 3, 300, 100, 90, 320, "#F59E0B", 40, ["Shelf B2-Bakery", "Shelf A4-FMCG"], "Bread and bakery"),
-    ("zone-aisle-4", "Aisle 4 - Staples", "aisle", 4, 420, 100, 90, 320, "#8B5CF6", 40, ["Shelf H4-Care"], "Staples"),
-    ("zone-aisle-5", "Aisle 5 - Snacks", "aisle", 5, 540, 100, 90, 320, "#EC4899", 40, ["Shelf C1-Snacks"], "Snacks and nuts"),
-    ("zone-aisle-6", "Aisle 6 - Beverages", "aisle", 6, 660, 100, 90, 320, "#06B6D4", 40, ["Shelf E1-Coffee", "Shelf F2-Beverages"], "Drinks and coffee"),
-    ("zone-checkouts", "Checkout Counters 1-4", "checkout", None, 330, 480, 270, 45, "#2563EB", 40, [], "Checkout lanes"),
-]
-
-CAMERAS = [  # code, name, type, zone, shelf/ counter linkage handled below
-    ("CAM-01", "Camera 01 - Main Entrance", "entrance", "zone-entrance"),
-    ("CAM-02", "Camera 02 - Smart Shelves", "shelf", "zone-aisle-3"),
-    ("CAM-03", "Camera 03 - Queue", "checkout", "zone-checkouts"),
-    ("CAM-04", "Camera 04 - Checkout Exit", "checkout", "zone-checkouts"),
-]
-
 EMPLOYEES = [
     ("STF-01", "Ramesh Kumar", "inventory_associate", "Senior Inventory Associate", "Inventory & Stockroom", "available", ["Stock Management", "Forklift"]),
     ("STF-02", "Pooja Nair", "floor_runner", "Floor Runner (Dairy & Fresh)", "Floor Operations", "available", ["Restocking", "POS"]),
@@ -69,32 +50,6 @@ EMPLOYEES = [
     ("STF-08", "Deepa Menon", "associate", "Fresh Produce Quality Associate", "Floor Operations", "available", ["Fresh Produce"]),
     ("STF-09", "Rajesh Pillai", "security", "Loss Prevention & CCTV Officer", "Security", "busy", ["CCTV"]),
     ("STF-10", "Meera Joshi", "customer_support", "Customer Service Representative", "Customer Support", "off_duty", ["Customer Support"]),
-]
-
-PRODUCTS = [  # id, sku, name, category, department, unit, price, stockroom
-    ("prod-01", "SKU-PLM-8421", "Organic Unsweetened Almond Milk 1L", "Plant Milk", "Dairy & Beverages", "1L", 240, 60),
-    ("prod-02", "SKU-BAK-2104", "Artisan Country Sourdough Loaf", "Bread", "Bakery & Bread", "500g", 180, 20),
-    ("prod-03", "SKU-SNK-9912", "Roasted Peri-Peri Makhana 150g", "Healthy Snacks", "Healthy Snacks", "150g", 160, 45),
-    ("prod-04", "SKU-DY-4109", "Greek Style Natural Yogurt 400g", "Yogurt", "Dairy & Refrigerated", "400g", 120, 36),
-    ("prod-05", "SKU-COF-3321", "Cold Brew Blend Roasted Beans 250g", "Coffee", "Hot Beverages", "250g", 450, 80),
-    ("prod-06", "SKU-PC-5502", "Botanical Fortifying Herbal Shampoo 300ml", "Hair Care", "Personal Care", "300ml", 380, 24),
-]
-
-# shelf id, code, department, category, aisle, tiers, capacity, zone, camera code, [(product, expected)], detected
-SHELVES = [
-    ("shf-a4", "Shelf A4-FMCG", "Dairy & Beverages", "Plant Milk & Dairy Alt", "Aisle 3 (Cold Wall Bay 4)", 3, 25, "zone-aisle-3", "CAM-02", [("prod-01", 25)], 4, 83.3),
-    ("shf-b2", "Shelf B2-Bakery", "Bakery & Bread", "Artisan Country Breads", "Aisle 1 (Bakery & Bread Rack)", 2, 20, "zone-aisle-3", "CAM-02", [("prod-02", 20)], 0, 66.7),
-    ("shf-c1", "Shelf C1-Snacks", "Healthy Snacks", "Roasted Makhanas & Nuts", "Aisle 4 (Healthy Snack End-Cap)", 4, 30, "zone-aisle-5", "CAM-02", [("prod-03", 30)], 3, 91.2),
-    ("shf-d3", "Shelf D3-Dairy", "Dairy & Refrigerated", "Greek Yogurt & Fermented", "Aisle 2 (Dairy Wall Cooler 3)", 3, 24, "zone-aisle-2", "CAM-02", [("prod-04", 24)], 5, 87.5),
-    ("shf-e1", "Shelf E1-Coffee", "Hot Beverages", "Specialty Coffee & Beans", "Aisle 5 (Coffee & Tea Bar)", 3, 32, "zone-aisle-6", "CAM-02", [("prod-05", 32)], 28, 96.8),
-    ("shf-h4", "Shelf H4-Care", "Personal Care", "Botanical Hair Care", "Aisle 6 (Personal Care Wall)", 3, 18, "zone-aisle-4", "CAM-02", [("prod-06", 18)], 7, 92.5),
-]
-
-COUNTERS = [  # id, name, type, status, cashier, service rate, queue, wait seconds
-    ("cnt-01", "Counter 1 (Express POS)", "express", "open", "STF-07", 1.35, 2, 90),
-    ("cnt-02", "Counter 2 (Standard Billing)", "standard", "open", "STF-06", 1.05, 6, 348),
-    ("cnt-03", "Counter 3 (Standard Billing)", "standard", "open", "STF-02", 1.10, 3, 168),
-    ("cnt-04", "Counter 4 (Self-Checkout)", "self_checkout", "open", None, 1.80, 1, 48),
 ]
 
 
@@ -120,9 +75,9 @@ def seed_demo(settings: Settings | None = None) -> Dict[str, Any]:
     stats = {"inserted": 0, "skipped": 0}
     try:
         with database.transaction() as db:
-            _seed_store(db, stats, STORE_ID, "CHN-TNG-104", "RetailEdge Superstore - T. Nagar", "T. Nagar Usman Road",
-                        "1084, South Usman Road, T. Nagar, Chennai, Tamil Nadu 600017", "+91 44 2434 8900", 250, 800, 600, True)
-            _seed_store(db, stats, SECOND_STORE_ID, "CHN-ANN-102", "RetailEdge Hypermarket - Anna Nagar", "Anna Nagar 2nd Avenue",
+            _seed_store(db, stats, STORE_ID, "CHN-TNG-104", "RETAIL OS Store - Chennai", "T. Nagar Usman Road",
+                        "1084, South Usman Road, T. Nagar, Chennai, Tamil Nadu 600017", "+91 44 2434 8900", 250, layout.MAP_WIDTH, layout.MAP_HEIGHT, True)
+            _seed_store(db, stats, SECOND_STORE_ID, "CHN-ANN-102", "RETAIL OS Hypermarket - Anna Nagar", "Anna Nagar 2nd Avenue",
                         "42, 2nd Avenue, Anna Nagar, Chennai, Tamil Nadu 600040", "+91 44 2621 7700", 300, 900, 650, False)
     finally:
         database.dispose()
@@ -144,21 +99,23 @@ def _seed_store(db: Session, st: Dict[str, int], sid: str, code: str, name: str,
     suffix = sid
     tz = ZoneInfo("Asia/Kolkata")
 
-    for z in ZONES:
-        _add(db, StoreZone, z[0], st, id=z[0], store_id=sid, name=z[1], zone_type=z[2], aisle_number=z[3], x=z[4], y=z[5], width=z[6],
-             height=z[7], color=z[8], capacity_limit=z[9], shelf_codes=z[10], description=z[11], category=z[1].split(" - ")[-1])
+    shelves = layout.all_shelves()
+    for z in layout.ZONES:
+        codes = [sh.code for sh in shelves if sh.zone_id == z.id]
+        _add(db, StoreZone, z.id, st, id=z.id, store_id=sid, name=z.name, zone_type=z.zone_type, aisle_number=z.aisle_number, x=z.x, y=z.y, width=z.width,
+             height=z.height, color=z.color, capacity_limit=z.capacity_limit, shelf_codes=codes, description=z.description, category=z.name.split(" - ")[-1])
     db.flush()
 
     cam_ids: Dict[str, str] = {}
-    for code, cname, ctype, zone in CAMERAS:
+    for code, cname, ctype, zone, purpose in layout.CAMERAS:
         cid = f"cam-{sid}-{code}".lower()
         cam_ids[code] = cid
         _add(db, Camera, cid, st, id=cid, store_id=sid, camera_code=code, name=cname, camera_type=ctype, zone_id=zone, resolution="1920x1080",
-             target_fps=25, stream_type="placeholder", ai_module=None, purpose=None)
+             target_fps=25, stream_type="placeholder", ai_module=None, purpose=purpose)
         db.flush()
         if db.get(CameraStatus, cid) is None:
             # Demo cameras report 'unknown': no vision pipeline is attached, and we do not pretend otherwise.
-            db.add(CameraStatus(camera_id=cid, state="unknown", message="Demo camera - no stream attached"))
+            db.add(CameraStatus(camera_id=cid, state="unknown", message="Awaiting stream"))
         if db.get(CameraZoneMapping, (cid, zone)) is None:
             db.add(CameraZoneMapping(camera_id=cid, zone_id=zone))
 
@@ -170,26 +127,33 @@ def _seed_store(db: Session, st: Dict[str, int], sid: str, code: str, name: str,
              availability=avail, skills=skills, joined_date=date(2025, 1, 6) + timedelta(days=i * 30), is_active=True)
     db.flush()
 
-    for pid, sku, pname, cat, dept, unit, price, room in PRODUCTS:
-        _add(db, Product, pid, st, id=pid, store_id=sid, sku=sku, name=pname, category=cat, department=dept, unit=unit, price=price, stockroom_qty=room)
+    for i, pr in enumerate(layout.all_products()):
+        _add(db, Product, pr.id, st, id=pr.id, store_id=sid, sku=pr.sku, name=pr.name, brand=pr.brand, category=pr.category, department=pr.department,
+             unit=pr.unit, price=pr.price, search_keywords=pr.keywords, stockroom_qty=20 + (i * 7) % 60, is_active=True)
     db.flush()
 
-    for sh_id, scode, dept, cat, aisle, tiers, cap, zone, cam, prods, detected, compliance in SHELVES:
-        _add(db, Shelf, sh_id, st, id=sh_id, store_id=sid, shelf_code=scode, department=dept, category=cat, aisle_location=aisle,
-             tier_count=tiers, capacity_units=cap, zone_id=zone, camera_id=cam_ids[cam])
+    for sh in shelves:
+        _add(db, Shelf, sh.id, st, id=sh.id, store_id=sid, shelf_code=sh.code, department=sh.department, category=sh.category, aisle_location=sh.location,
+             tier_count=sh.levels, capacity_units=sh.capacity_units, zone_id=sh.zone_id, camera_id=cam_ids.get(sh.camera_code) if sh.camera_code else None)
         db.flush()
-        for pid, expected in prods:
-            if db.scalars(select(ShelfProduct).where(ShelfProduct.shelf_id == sh_id).where(ShelfProduct.product_id == pid)).first() is None:
-                db.add(ShelfProduct(shelf_id=sh_id, product_id=pid, expected_units=expected, tier=1, position=1))
-        _add(db, Planogram, f"plano-{sh_id}", st, id=f"plano-{sh_id}", store_id=sid, shelf_id=sh_id, version=1, last_verified_at=now - timedelta(minutes=3),
-             slots=[{"slotId": f"{sh_id}-t1-s1", "tier": 1, "position": 1, "expectedProductId": prods[0][0], "expectedSku": next(p[1] for p in PRODUCTS if p[0] == prods[0][0])}])
-        db.add(ShelfObservation(store_id=sid, shelf_id=sh_id, product_id=prods[0][0], detected_units=detected, confidence=0.94,
-                                planogram_compliance_pct=compliance, observed_at=now - timedelta(minutes=2), source=SOURCE_DEMO))
+        bay_products = (sh.product, *layout.SHARED_BAY_PRODUCTS.get(sh.code, ()))
+        for position, bay_product in enumerate(bay_products, start=1):
+            if db.scalars(select(ShelfProduct).where(ShelfProduct.shelf_id == sh.id).where(ShelfProduct.product_id == bay_product.id)).first() is None:
+                db.add(ShelfProduct(shelf_id=sh.id, product_id=bay_product.id, expected_units=sh.capacity_units // len(bay_products), tier=1, position=position))
+        _add(db, Planogram, f"plano-{sh.id}", st, id=f"plano-{sh.id}", store_id=sid, shelf_id=sh.id, version=1, last_verified_at=now - timedelta(minutes=3),
+             slots=[{"slotId": layout.level_address(sh.code, level), "tier": level, "position": 1, "expectedProductId": sh.product.id, "expectedSku": sh.product.sku}
+                    for level in range(1, sh.levels + 1)])
+        detected = layout.FIXTURE_DETECTED.get(sh.code, sh.capacity_units - 2)
+        db.add(ShelfObservation(store_id=sid, shelf_id=sh.id, product_id=sh.product.id, detected_units=detected, confidence=0.94,
+                                planogram_compliance_pct=round(100 * min(detected, sh.capacity_units) / sh.capacity_units, 1), observed_at=now - timedelta(minutes=2),
+                                source=SOURCE_DEMO))
 
-    for cid, cname, ctype, status, cashier, rate, qlen, wait in COUNTERS:
+    for cid, cname, ctype, status, cashier, rate, qlen, wait, qzone in layout.COUNTERS:
         _add(db, CheckoutCounter, cid, st, id=cid, store_id=sid, name=cname, counter_type=ctype, status=status, cashier_employee_id=cashier,
-             camera_id=cam_ids["CAM-03"], service_rate_per_min=rate)
+             camera_id=cam_ids[layout.QUEUE_CAMERA[qzone]], service_rate_per_min=rate)
         db.flush()
+        if status != "open":
+            continue
         for back in (20, 15, 10, 5, 1):
             db.add(QueueObservation(store_id=sid, counter_id=cid, queue_length=max(0, qlen + (back % 3) - 1), estimated_wait_seconds=max(0, wait + back * 2 - 10),
                                     avg_items_per_customer=6.5, observed_at=now - timedelta(minutes=back), source=SOURCE_DEMO))
@@ -198,6 +162,7 @@ def _seed_store(db: Session, st: Dict[str, int], sid: str, code: str, name: str,
     if db.get(QueueRules, sid) is None:
         db.add(QueueRules(store_id=sid, config={"sla_warning_wait_minutes": 3.0, "sla_critical_wait_minutes": 4.5, "max_queue_length": 5}))
 
+    sales_zones = [z for z in layout.ZONES if z.zone_type in layout.SALES_ZONE_TYPES]
     # Today's footfall, hourly, in store-local time up to the current hour.
     local_now = now.astimezone(tz)
     day_start = local_now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -207,16 +172,16 @@ def _seed_store(db: Session, st: Dict[str, int], sid: str, code: str, name: str,
         if exists is None:
             entries = _curve(hour)
             db.add(FootfallAggregate(store_id=sid, bucket_start=bucket, bucket_minutes=60, entries=entries, exits=int(entries * 0.93), source=SOURCE_DEMO))
-            for zi, z in enumerate(ZONES[3:9]):
-                db.add(DwellTimeAggregate(store_id=sid, zone_id=z[0], bucket_start=bucket, visitors=int(entries * (0.5 - zi * 0.05)), avg_dwell_seconds=300 + zi * 90, source=SOURCE_DEMO))
-    for zi, z in enumerate(ZONES[3:9]):
-        db.add(ZoneOccupancy(store_id=sid, zone_id=z[0], count=8 + zi * 3, observed_at=now - timedelta(minutes=1), source=SOURCE_DEMO))
+            for zi, z in enumerate(sales_zones):
+                db.add(DwellTimeAggregate(store_id=sid, zone_id=z.id, bucket_start=bucket, visitors=int(entries * (0.5 - zi * 0.03)), avg_dwell_seconds=300 + zi * 90, source=SOURCE_DEMO))
+    for zi, z in enumerate(sales_zones):
+        db.add(ZoneOccupancy(store_id=sid, zone_id=z.id, count=8 + zi * 3, observed_at=now - timedelta(minutes=1), source=SOURCE_DEMO))
 
     # Alerts / tasks / insights / offers / attendance
     alerts = [
-        ("ALT-DEMO-01", "inventory", "stock_shortage", "critical", "Sourdough shelf is empty", "Shelf B2 has been empty for 4+ minutes.", "Bakery", "shf-b2", None, "Send a runner to restock 20 loaves."),
-        ("ALT-DEMO-02", "queue", "queue_congestion", "warning", "Counter 2 wait is over the limit", "6 waiting; wait is 5.8 min (limit 4.5).", "Checkout", None, "cnt-02", "Send a cashier to Counter 2 or redirect shoppers to the express counter."),
-        ("ALT-DEMO-03", "inventory", "stock_shortage", "warning", "Almond Milk 1L running low", "4 of 25 units left.", "Dairy", "shf-a4", None, "Restock 2 cases before the evening rush."),
+        ("ALT-DEMO-01", "inventory", "stock_shortage", "critical", "KitKat bay R01-L-B02 is empty", "R01-L-B02 has been empty for 4+ minutes.", "Rack R01", "shf-r01-l-b02", None, "Send a runner from ST01 to restock 48 units."),
+        ("ALT-DEMO-02", "queue", "queue_congestion", "warning", "POS02 wait is over the limit (Q02)", "6 waiting in Q02; wait is 5.8 min (limit 4.5).", "Checkout", None, "cnt-02", "Open POS04 or redirect shoppers to POS01 (express)."),
+        ("ALT-DEMO-03", "inventory", "stock_shortage", "warning", "Sunflower Oil 1L running low", "R03-R-B01: 6 of 48 units left.", "Rack R03", "shf-r03-r-b01", None, "Restock 2 cases before the evening rush."),
     ]
     for aid, module, cat, sev, title, desc, zone, shelf, counter, action in alerts:
         _add(db, Alert, aid, st, id=aid, store_id=sid, module=module, category=cat, severity=sev, title=title, description=desc, zone=zone,
@@ -224,9 +189,9 @@ def _seed_store(db: Session, st: Dict[str, int], sid: str, code: str, name: str,
     db.flush()
 
     tasks = [
-        ("TSK-DEMO-01", "Restock Sourdough Loaf", "shelf_replenishment", "critical", "in_progress", "STF-01", "shf-b2", "prod-02", 20, "ALT-DEMO-01"),
-        ("TSK-DEMO-02", "Replenish Almond Milk 1L", "shelf_replenishment", "high", "assigned", "STF-02", "shf-a4", "prod-01", 21, "ALT-DEMO-03"),
-        ("TSK-DEMO-03", "Restock Peri-Peri Makhana", "shelf_replenishment", "medium", "new", None, "shf-c1", "prod-03", 25, None),
+        ("TSK-DEMO-01", "Restock KitKat 4 Finger at R01-L-B02", "shelf_replenishment", "critical", "in_progress", "STF-01", "shf-r01-l-b02", "prod-002", 48, "ALT-DEMO-01"),
+        ("TSK-DEMO-02", "Replenish Sunflower Oil 1L at R03-R-B01", "shelf_replenishment", "high", "assigned", "STF-02", "shf-r03-r-b01", "prod-021", 42, "ALT-DEMO-03"),
+        ("TSK-DEMO-03", "Restock Maggi Noodles at R02-R-B01", "shelf_replenishment", "medium", "new", None, "shf-r02-r-b01", "prod-013", 34, None),
     ]
     for tid, title, cat, prio, status, emp, shelf, prod, qty, alert in tasks:
         if _add(db, Task, tid, st, id=tid, store_id=sid, title=title, category=cat, priority=prio, status=status, assigned_employee_id=emp, shelf_id=shelf,
@@ -244,18 +209,18 @@ def _seed_store(db: Session, st: Dict[str, int], sid: str, code: str, name: str,
              actual_in=now - timedelta(hours=3), status="present", hours_worked=3.0)
 
     _add(db, Insight, "INS-DEMO-01", st, id="INS-DEMO-01", store_id=sid, code="INS-QCK-101", category="queue_intelligence", severity="critical", status="pending",
-         title="Counter 2 queue is over the limit", zone="Billing Hall", summary="Wait is 5.8 min (limit 4.5).",
-         recommended_action="Send a POS-certified associate to Counter 2.",
+         title="POS02 queue (Q02) is over the limit", zone="Billing Hall", summary="Wait is 5.8 min (limit 4.5).",
+         recommended_action="Open POS04 or send a POS-certified associate to POS02.",
          evidence={"metricsTable": [{"metric": "Queue length", "measuredValue": "6 shoppers", "targetThreshold": "<= 4"}]}, source=SOURCE_DEMO)
     for oid, title, label, pid, orig, price, until, coupon in (
-        ("off-01", "Fresh Morning Bakery Delight", "20% OFF COMBO", "prod-02", 180, 144, date.today() + timedelta(days=6), "BAKE20"),
-        ("off-02", "Plant-Based Dairy Saver", "BUY 2 SAVE 15%", "prod-01", 240, 204, date.today() + timedelta(days=11), "ALMOND15"),
+        ("off-01", "Fresh Morning Bakery Delight", "20% OFF COMBO", "prod-045", 180, 144, date.today() + timedelta(days=6), "BAKE20"),
+        ("off-02", "Fresh Curd Saver", "BUY 2 SAVE 15%", "prod-034", 45, 38, date.today() + timedelta(days=11), "CURD15"),
     ):
         buy_n = int(label.split()[1]) if label.upper().startswith("BUY ") and label.split()[1].isdigit() else 1
         _add(db, Offer, oid, st, id=oid, store_id=sid, title=title, discount_label=label, product_id=pid, original_price=orig, offer_price=price, valid_until=until, coupon_code=coupon,
              is_active=True, min_quantity=buy_n, conditions=f"Applies when you buy {buy_n} or more." if buy_n > 1 else None)
-    _add(db, CustomerAssistanceRequest, "REQ-DEMO-01", st, id="REQ-DEMO-01", store_id=sid, category="cannot_find_product", description="Looking for Sourdough in the bakery aisle",
-         aisle_or_zone="Aisle 3 (Bakery)", product_id="prod-02", product_name="Artisan Country Sourdough Loaf", status="assigned", assigned_employee_id="STF-01")
+    _add(db, CustomerAssistanceRequest, "REQ-DEMO-01", st, id="REQ-DEMO-01", store_id=sid, category="cannot_find_product", description="Looking for Sourdough in the bakery",
+         aisle_or_zone="B01 Bakery & Hot Food", product_id="prod-045", product_name="Artisan Country Sourdough Loaf", status="assigned", assigned_employee_id="STF-01")
 
 
 def seed_footfall_history(settings: Settings | None = None, days: int = 7) -> Dict[str, Any]:

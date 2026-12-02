@@ -10,10 +10,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from core.errors import InvalidStateError
+from database import retailos_layout as layout
 from database.connection import Database
 from main import create_app
 
 S = "store-blr-104"
+TOTAL_PRODUCTS = len(layout.all_products())
 API = f"/api/customer/stores/{S}"
 
 
@@ -43,7 +45,7 @@ def test_pagination_reaches_every_active_product_exactly_once(shop):
     seen = []
     for page in range(1, first["totalPages"] + 1):
         seen += [p["id"] for p in get(shop, f"{API}/products", pageSize=7, page=page, sort="name_asc")["items"]]
-    assert len(seen) == first["total"] == len(set(seen)) == 49
+    assert len(seen) == first["total"] == len(set(seen)) == TOTAL_PRODUCTS
     assert first["hasMore"] and not get(shop, f"{API}/products", pageSize=7, page=first["totalPages"])["hasMore"]
 
 
@@ -52,15 +54,15 @@ def test_inactive_products_are_hidden(shop):
 
     db = Database(shop.settings.database_url)
     with db.transaction() as s:
-        s.get(Product, "prod-c42").is_active = False
+        s.get(Product, "prod-031").is_active = False
     db.dispose()
     assert get(shop, f"{API}/products", q="bisleri")["total"] == 0
-    assert shop.get(f"{API}/products/prod-c42").status_code == 404
+    assert shop.get(f"{API}/products/prod-031").status_code == 404
 
 
 @pytest.mark.parametrize("q,expect", [
-    ("milk", "Milk"), ("MILK", "Milk"), ("mil", "Mil"), ("shampoos", "Shampoo"), ("amul", "Amul"), ("doodh", "Milk"),
-    ("dove", "Dove"), ("hair care", "Shampoo"),
+    ("milk", "Milk"), ("MILK", "Milk"), ("mil", "Mil"), ("noodle", "Noodles"), ("amul", "Amul"), ("doodh", "Milk"),
+    ("maggi", "Maggi"), ("cola", "Coca-Cola"),
 ])
 def test_search_is_case_insensitive_partial_plural_brand_and_alias_aware(shop, q, expect):
     res = get(shop, f"{API}/products", q=q)
@@ -77,30 +79,30 @@ def test_did_you_mean_and_no_result(shop):
     res = get(shop, f"{API}/products", q="shampo0")
     assert res["total"] == 0 or res["correctedQuery"]
     fixed = get(shop, f"{API}/products", q="rce")
-    assert fixed["correctedQuery"] == "rice" and fixed["total"] == 2
+    assert fixed["correctedQuery"] == "rice" and fixed["total"] >= 1
     none = get(shop, f"{API}/products", q="xylophone")
     assert none["total"] == 0 and none["items"] == []
-    sug = get(shop, f"{API}/products/suggestions", q="sham")
-    assert [p["name"] for p in sug["products"]] and all("Shampoo" in p["name"] for p in sug["products"])
+    sug = get(shop, f"{API}/products/suggestions", q="kitk")
+    assert [p["name"] for p in sug["products"]] and all("KitKat" in p["name"] for p in sug["products"])
     assert get(shop, f"{API}/products/suggestions", q="")["products"] == []
 
 
 def test_like_wildcards_in_queries_are_inert(shop):
-    assert get(shop, f"{API}/products", q="%")["total"] == 49  # '%' is not a word: no filter, not a wildcard injection
+    assert get(shop, f"{API}/products", q="%")["total"] == TOTAL_PRODUCTS  # '%' is not a word: no filter, not a wildcard injection
     hostile = get(shop, f"{API}/products", q="'; DROP TABLE products; --")
     assert hostile["total"] == 0  # bound parameters: the words are searched for, never executed
-    assert get(shop, f"{API}/products")["total"] == 49
+    assert get(shop, f"{API}/products")["total"] == TOTAL_PRODUCTS
 
 
 def test_filters_and_sorting(shop):
     dairy = get(shop, f"{API}/products", category="Dairy & Refrigerated", pageSize=60)
-    assert dairy["total"] >= 7 and all(p["department"] == "Dairy & Refrigerated" or p["category"] == "Dairy & Refrigerated" for p in dairy["items"])
+    assert dairy["total"] >= 5 and all(p["department"] == "Dairy & Refrigerated" or p["category"] == "Dairy & Refrigerated" for p in dairy["items"])
     amul = get(shop, f"{API}/products", brand="Amul", pageSize=60)
-    assert amul["total"] == 3 and {p["brand"] for p in amul["items"]} == {"Amul"}
+    assert amul["total"] == 4 and {p["brand"] for p in amul["items"]} == {"Amul"}
     on_shelf = get(shop, f"{API}/products", availability="on_shelf", pageSize=60)["items"]
     assert on_shelf and all(p["availability"]["state"] in ("in_stock", "low_stock") for p in on_shelf)
     out = get(shop, f"{API}/products", availability="out_of_stock", pageSize=60)["items"]
-    assert {p["id"] for p in out} >= {"prod-c30", "prod-c31", "prod-c32"}  # the household shelf observation is 0 units
+    assert {p["id"] for p in out} >= {"prod-002"}  # the KitKat bay observation is 0 units
     offers = get(shop, f"{API}/products", offersOnly=True, pageSize=60)["items"]
     assert offers and all(p["price"]["hasOffer"] for p in offers)
     asc = get(shop, f"{API}/products", sort="price_asc", pageSize=60)["items"]
@@ -115,10 +117,10 @@ def test_filters_and_sorting(shop):
 
 
 def test_availability_labels_and_basis(shop):
-    p = get(shop, f"{API}/products/prod-01")
+    p = get(shop, f"{API}/products/prod-001")
     assert p["availability"]["label"] in ("Available on Shelf", "Limited Visible Stock", "Not Seen on Shelf", "Availability Unknown")
     assert p["availability"]["basis"] == "shelf_camera" and p["availability"]["observedAt"]
-    unmapped = get(shop, f"{API}/products/prod-c43")
+    unmapped = get(shop, f"{API}/products/prod-049")
     assert unmapped["availability"]["state"] == "unknown" and unmapped["availability"]["label"] == "Availability Unknown"
     assert unmapped["location"] is None and not unmapped["mapped"]
 
@@ -135,7 +137,7 @@ def test_real_store_gets_no_demo_catalogue_and_unknown_availability(client):
 
 # ------------------------------------------------------------------ pricing + offers
 def test_missing_price_is_never_invented(shop):
-    mango = get(shop, f"{API}/products/prod-c03")
+    mango = get(shop, f"{API}/products/prod-050")
     assert mango["price"]["priceAvailable"] is False and mango["price"]["effectivePriceMinor"] is None and mango["price"]["listPriceMinor"] is None
 
 
@@ -148,34 +150,34 @@ def test_offer_validity_window(shop):
 
 
 def test_offer_stacking_rules_and_min_quantity(shop):
-    lays = get(shop, f"{API}/products/prod-c33")["price"]
+    lays = get(shop, f"{API}/products/prod-005")["price"]
     # 10% (stackable) then Rs 5 off (stackable): 2000 -> 1800 -> 1300 paise
     assert lays["listPriceMinor"] == 2000 and lays["effectivePriceMinor"] == 1300 and lays["stacked"] is True
-    dove = get(shop, f"{API}/products/prod-c26")["price"]
-    assert dove["effectivePriceMinor"] == 17900 and not dove["stacked"]
-    maggi = get(shop, f"{API}/products/prod-c36")["price"]
-    assert maggi["effectivePriceMinor"] == 5040  # only the category 10% applies to one pack
+    dove = get(shop, f"{API}/products/prod-026")["price"]
+    assert dove["effectivePriceMinor"] == 29900 and not dove["stacked"]
+    maggi = get(shop, f"{API}/products/prod-013")["price"]
+    assert maggi["effectivePriceMinor"] == 5600  # no category offer on Instant Food; only the 3-pack offer is conditional
     assert [o["id"] for o in maggi["conditionalOffers"]] == ["off-c04"]
-    q = get(shop, f"{API}/cart/quote", items="prod-c36:3")
+    q = get(shop, f"{API}/cart/quote", items="prod-013:3")
     assert q["lines"][0]["lineEffectiveMinor"] == 3 * 4760  # 15% beats 10% at quantity 3 (non-stackable: best single offer)
-    almond = get(shop, f"{API}/cart/quote", items="prod-01:1,prod-01:5")
-    assert almond["lines"][0]["quantity"] == 1 and almond["lines"][0]["lineEffectiveMinor"] == 24000  # BUY 2 offer needs 2
+    almond = get(shop, f"{API}/cart/quote", items="prod-034:1,prod-034:5")
+    assert almond["lines"][0]["quantity"] == 1 and almond["lines"][0]["lineEffectiveMinor"] == 4500  # BUY 2 offer needs 2
 
 
 def test_cart_quote_totals_in_minor_units(shop):
-    q = get(shop, f"{API}/cart/quote", items="prod-c07:2,prod-c03:1,prod-c33:3,nope-123:1")
+    q = get(shop, f"{API}/cart/quote", items="prod-033:2,prod-050:1,prod-005:3,nope-123:1")
     assert q["currency"] == "INR" and q["missingProductIds"] == ["nope-123"] and q["unpricedLines"] == 1
     assert q["subtotalListMinor"] == 2 * 5600 + 3 * 2000
     assert q["subtotalEffectiveMinor"] == 2 * 5200 + 3 * 1300
     assert q["savingsMinor"] == q["subtotalListMinor"] - q["subtotalEffectiveMinor"]
     assert "reserve" in q["note"].lower()
-    assert shop.get(f"{API}/cart/quote", params={"items": "prod-c07:0"}).status_code == 400
-    assert shop.get(f"{API}/cart/quote", params={"items": "prod-c07:abc"}).status_code == 400
+    assert shop.get(f"{API}/cart/quote", params={"items": "prod-033:0"}).status_code == 400
+    assert shop.get(f"{API}/cart/quote", params={"items": "prod-033:abc"}).status_code == 400
 
 
 def test_price_comparison_is_store_scoped_and_unit_aware(shop):
-    cmp_ = get(shop, f"{API}/price-comparison", q="shampoo")
-    assert cmp_["cheapest"]["id"] == "prod-c26" and cmp_["bestUnitPrice"]["id"] == "prod-c27"
+    cmp_ = get(shop, f"{API}/price-comparison", q="juice")
+    assert cmp_["cheapest"]["id"] == "prod-032" and cmp_["bestUnitPrice"]["id"] == "prod-029"
     assert cmp_["unitPricesComparable"] and "per 100 ml" in cmp_["explanation"]
     assert "only" in cmp_["scope"] and "market" in cmp_["scope"]
 
@@ -186,24 +188,24 @@ def test_map_is_persisted_valid_and_not_regenerated(shop):
     b = get(shop, f"{API}/map")
     assert a["validation"] == {"ok": True, "problems": []}
     assert a["layout"]["id"] == b["layout"]["id"] and a["layout"]["isPrototype"] is True
-    assert a["unplacedShelves"] == 0 and len(a["shelves"]) == 20
+    assert a["unplacedShelves"] == 0 and len(a["shelves"]) == len(layout.all_shelves())
     node_ids = {n["id"] for n in a["nodes"]}
     assert all(s["accessNodeId"] in node_ids for s in a["shelves"])
     assert a["defaultStartNodeId"] and any(sp["type"] == "entrance" for sp in a["startPoints"])
 
 
 def test_product_locations_and_unmapped_reason(shop):
-    loc = get(shop, f"{API}/product-locations", productIds="prod-c07,prod-c43,ghost-1")
-    assert loc["items"]["prod-c07"]["mapped"] and loc["items"]["prod-c07"]["locations"][0]["shelfLabel"] == "D1-Milk"
-    assert loc["items"]["prod-c43"] == {**loc["items"]["prod-c43"], "mapped": False, "reason": "no_shelf_mapping"}
+    loc = get(shop, f"{API}/product-locations", productIds="prod-033,prod-049,ghost-1")
+    assert loc["items"]["prod-033"]["mapped"] and loc["items"]["prod-033"]["locations"][0]["shelfLabel"] == "D01-B01"
+    assert loc["items"]["prod-049"] == {**loc["items"]["prod-049"], "mapped": False, "reason": "no_shelf_mapping"}
     assert loc["items"]["ghost-1"]["reason"] == "not_in_catalog"
 
 
 def test_tapping_a_shelf_lists_its_active_products(shop):
-    milk_shelf = get(shop, f"{API}/product-locations", productIds="prod-c07")["items"]["prod-c07"]["locations"][0]["shelfId"]
+    milk_shelf = get(shop, f"{API}/product-locations", productIds="prod-033")["items"]["prod-033"]["locations"][0]["shelfId"]
     res = get(shop, f"{API}/shelves/{milk_shelf}/products")
     ids = [p["id"] for p in res["items"]]
-    assert "prod-c07" in ids and len(ids) == len(set(ids))
+    assert "prod-033" in ids and len(ids) == len(set(ids))
     assert all(p["mapped"] for p in res["items"])
     assert shop.get(f"{API}/shelves/no-such-shelf/products").status_code == 404
 
@@ -218,8 +220,8 @@ def test_route_follows_walkable_edges_and_never_crosses_shelves(shop):
     m = get(shop, f"{API}/map")
     edges = _edge_set(m)
     nodes = {n["id"]: n for n in m["nodes"]}
-    r = get(shop, f"{API}/cart-route", productIds="prod-c07,prod-c26,prod-c33,prod-c43,prod-01,prod-c14,prod-c38", endAt="checkout")
-    assert r["routeAvailable"] and r["unmapped"][0]["productId"] == "prod-c43"
+    r = get(shop, f"{API}/cart-route", productIds="prod-033,prod-026,prod-005,prod-049,prod-045,prod-009,prod-025", endAt="checkout")
+    assert r["routeAvailable"] and r["unmapped"][0]["productId"] == "prod-049"
     for leg in r["legs"]:
         for a, b in zip(leg["nodeIds"], leg["nodeIds"][1:]):
             assert frozenset((a, b)) in edges
@@ -233,9 +235,9 @@ def test_route_follows_walkable_edges_and_never_crosses_shelves(shop):
 
 
 def test_multi_stop_dedupes_shared_shelves_and_numbers_stops(shop):
-    r = get(shop, f"{API}/cart-route", productIds="prod-c07,prod-c08,prod-c09,prod-c26")  # three milks share Shelf D1
-    d1 = [s for s in r["stops"] if s["shelfLabel"] == "D1-Milk"]
-    assert len(d1) == 1 and set(d1[0]["productIds"]) == {"prod-c07", "prod-c08", "prod-c09"}
+    r = get(shop, f"{API}/cart-route", productIds="prod-033,prod-051,prod-052,prod-026")  # three milks share bay D01-B01
+    d1 = [s for s in r["stops"] if s["shelfLabel"] == "D01-B01"]
+    assert len(d1) == 1 and set(d1[0]["productIds"]) == {"prod-033", "prod-051", "prod-052"}
     orders = sorted({s["order"] for s in r["stops"]})
     assert orders == list(range(1, len(orders) + 1))
 
@@ -243,13 +245,13 @@ def test_multi_stop_dedupes_shared_shelves_and_numbers_stops(shop):
 def test_start_point_changes_and_visited_stops(shop):
     m = get(shop, f"{API}/map")
     exit_node = next(sp["nodeId"] for sp in m["startPoints"] if sp["type"] == "exit")
-    a = get(shop, f"{API}/cart-route", productIds="prod-c07,prod-c38")
-    b = get(shop, f"{API}/cart-route", productIds="prod-c07,prod-c38", start=exit_node)
+    a = get(shop, f"{API}/cart-route", productIds="prod-033,prod-025")
+    b = get(shop, f"{API}/cart-route", productIds="prod-033,prod-025", start=exit_node)
     assert a["start"]["type"] == "entrance" and b["start"]["nodeId"] == exit_node and a["totalDistanceM"] != b["totalDistanceM"]
     first = a["stops"][0]["shelfId"]
-    c = get(shop, f"{API}/cart-route", productIds="prod-c07,prod-c38", visited=first)
+    c = get(shop, f"{API}/cart-route", productIds="prod-033,prod-025", visited=first)
     assert [v["shelfId"] for v in c["visitedStops"]] == [first] and all(s["shelfId"] != first for s in c["stops"])
-    assert shop.get(f"{API}/cart-route", params={"productIds": "prod-c07", "start": "nowhere"}).status_code == 409
+    assert shop.get(f"{API}/cart-route", params={"productIds": "prod-033", "start": "nowhere"}).status_code == 409
 
 
 def test_no_path_is_reported_not_faked(shop):
@@ -258,13 +260,13 @@ def test_no_path_is_reported_not_faked(shop):
 
     db = Database(shop.settings.database_url)
     with db.transaction() as s:
-        pl = s.scalars(select(ShelfPlacement).where(ShelfPlacement.shelf_id == "shf-f3")).first()
+        pl = s.scalars(select(ShelfPlacement).where(ShelfPlacement.shelf_id == "shf-r04-l-b01")).first()
         s.execute(delete(MapEdge).where(or_(MapEdge.source_node_id == pl.access_node_id, MapEdge.target_node_id == pl.access_node_id)))
     db.dispose()
-    r = get(shop, f"{API}/cart-route", productIds="prod-c38,prod-c07")
-    assert [u["productId"] for u in r["unreachable"]] == ["prod-c38"] and r["unreachable"][0]["reason"] == "no_walkable_path"
-    assert all(s["shelfId"] != "shf-f3" for s in r["stops"])
-    assert shop.get(f"{API}/routes", params={"shelfId": "shf-f3"}).status_code == 409
+    r = get(shop, f"{API}/cart-route", productIds="prod-025,prod-033")
+    assert [u["productId"] for u in r["unreachable"]] == ["prod-025"] and r["unreachable"][0]["reason"] == "no_walkable_path"
+    assert all(s["shelfId"] != "shf-r04-l-b01" for s in r["stops"])
+    assert shop.get(f"{API}/routes", params={"shelfId": "shf-r04-l-b01"}).status_code == 409
     assert get(shop, f"{API}/map")["validation"]["ok"] is False
 
 
@@ -321,21 +323,21 @@ def test_customer_copilot_rejects_unknown_tools_and_bad_arguments(shop):
         assert run_tool(ctx, "get_store_overview", {})["error"] == "unknown_tool"
         assert run_tool(ctx, "search_products", {"query": "milk", "sql": "DROP TABLE products"})["error"] == "invalid_arguments"
         assert run_tool(ctx, "get_product_details", {"product_id": "x'; DROP TABLE products;--"})["error"] == "invalid_arguments"
-        assert run_tool(ctx, "get_product_details", {"product_id": "prod-c07"})["data"]["name"].startswith("Amul Taaza")
+        assert run_tool(ctx, "get_product_details", {"product_id": "prod-033"})["data"]["name"].startswith("Amul Taaza")
     db.dispose()
 
 
 def test_customer_copilot_answers_are_grounded_in_store_data(shop):
     where = chat(shop, "Where can I find milk?")
-    assert "Milk" in where["answer"] and "Aisle 2" in where["answer"] and where["cards"]["products"]
-    cheap = chat(shop, "Which shampoo is cheapest?")
-    assert "Dove" in cheap["answer"] and "₹179" in cheap["answer"] and "market" not in cheap["answer"].lower()
+    assert "Milk" in where["answer"] and "D01" in where["answer"] and where["cards"]["products"]
+    cheap = chat(shop, "Which juice is cheapest?")
+    assert "Paper Boat" in cheap["answer"] and "₹35" in cheap["answer"] and "market" not in cheap["answer"].lower()
     offers = chat(shop, "Show me today's offers")
     assert "offer" in offers["answer"].lower() and offers["cards"]["offers"]
     assert "Weekend Juice Fest" not in offers["answer"]
-    route = chat(shop, "Find the shortest route for my cart", cart=["prod-c07", "prod-c26", "prod-c43"])
+    route = chat(shop, "Find the shortest route for my cart", cart=["prod-033", "prod-026", "prod-049"])
     assert route["cards"]["route"]["stops"] and "Truffle" in route["answer"]
-    mapped_route = get(shop, f"{API}/cart-route", productIds="prod-c07,prod-c26,prod-c43", endAt="checkout")
+    mapped_route = get(shop, f"{API}/cart-route", productIds="prod-033,prod-026,prod-049", endAt="checkout")
     assert route["cards"]["route"]["totalDistanceM"] == mapped_route["totalDistanceM"]  # the SAME routing service as the Map page
     unknown = chat(shop, "Where can I find unicorn steaks?")
     assert "couldn't find" in unknown["answer"] and not unknown["cards"]["products"]
@@ -364,7 +366,7 @@ def _task_for(c, request_id):
 
 
 def test_help_request_creates_shared_task_and_syncs_every_staff_step(shop):
-    body = {"storeId": S, "category": "cannot_find_product", "description": "Cannot find paneer", "aisleOrZone": "Aisle 2", "productId": "prod-c12"}
+    body = {"storeId": S, "category": "cannot_find_product", "description": "Cannot find paneer", "aisleOrZone": "D01 Dairy", "productId": "prod-036"}
     r = shop.post("/api/customer/assistance", json=body, headers={"Idempotency-Key": "help-abc-123"})
     assert r.status_code == 201
     req = r.json()["request"]
@@ -458,7 +460,7 @@ def test_lan_guard_allows_customer_api_and_staff_on_the_way():
 def test_home_payload_uses_real_rows_only(shop):
     h = get(shop, f"{API}/home")
     assert h["store"]["name"] and h["store"]["openStatus"]["status"] in ("open", "closed", "unknown")
-    assert h["productCount"] == 49 and len(h["featured"]) == 8
+    assert h["productCount"] == TOTAL_PRODUCTS and len(h["featured"]) == 8
     valid = {o["id"] for o in get(shop, f"{API}/offers")["items"]}
     assert {o["id"] for o in h["offers"]} <= valid
-    assert {d["name"] for d in h["departments"]} >= {"Fresh Produce", "Dairy & Refrigerated", "Personal Care"}
+    assert {d["name"] for d in h["departments"]} >= {"Fresh Produce", "Dairy & Refrigerated", "Beverages"}
