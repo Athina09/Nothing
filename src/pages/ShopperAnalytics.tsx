@@ -7,7 +7,6 @@ import { apiService } from '../services/apiService';
 import type { ShopperAnalyticsData, TimeOfDayFilter } from '../types/retail';
 import { ShopperHeader } from '../components/shopper/ShopperHeader';
 import { ShopperKpis } from '../components/shopper/ShopperKpis';
-import { UnifiedShopperMap } from '../components/shopper/UnifiedShopperMap';
 import { IS_DEMO_MODE } from '../services/api/config';
 import { DataNotice } from '../components/common/BackendState';
 import { ShopperAiInsightsPanel } from '../components/shopper/ShopperAiInsightsPanel';
@@ -23,7 +22,6 @@ export const ShopperAnalytics: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
-  const [selectedPathId, setSelectedPathId] = useState<string>('all');
   const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
 
   const loadShopperData = useCallback(async (isRefresh: boolean = false) => {
@@ -57,7 +55,6 @@ export const ShopperAnalytics: React.FC = () => {
     await loadShopperData(true);
   };
 
-  const [isFullWidthMap, setIsFullWidthMap] = useState<boolean>(false);
 
   if (loadError && !shopperData) {
     return <BackendState error={loadError} onRetry={() => void loadShopperData(true)} what="Shopper Analytics" />;
@@ -93,46 +90,12 @@ export const ShopperAnalytics: React.FC = () => {
         />
       )}
 
-      {/* 3. Core Store Floor Plan Workspace (Panoramic Full-Width or Split with AI Insights) */}
+      {/* 3. AI insights */}
       {shopperData && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-            {/* Store Movement Floor Plan Canvas */}
-            <div className={`${isFullWidthMap ? 'xl:col-span-12' : 'xl:col-span-7'} [&>*]:h-full`}>
-              <UnifiedShopperMap
-                topPaths={shopperData.movementPatterns.topPaths}
-                zones={shopperData.zones}
-                transitions={shopperData.movementPatterns.transitions}
-                selectedPathId={selectedPathId}
-                onSelectPathId={setSelectedPathId}
-                selectedZoneId={selectedZoneId}
-                onSelectZoneId={setSelectedZoneId}
-                isExpandedFullWidth={isFullWidthMap}
-                onToggleFullWidth={() => setIsFullWidthMap(!isFullWidthMap)}
-              />
-            </div>
-
-            {/* AI Insights Panel (Available in split view or below in full width view) */}
-            {!isFullWidthMap && (
-              <div className="xl:col-span-5 [&>*]:h-full">
-                <ShopperAiInsightsPanel
-                  insights={shopperData.insights}
-                  onSelectZone={(zoneId) => setSelectedZoneId(zoneId)}
-                />
-              </div>
-            )}
-          </div>
-
-          {/* When in Full Width Map mode, show AI insights in a sleek horizontal card banner */}
-          {isFullWidthMap && (
-            <div className="grid grid-cols-1">
-              <ShopperAiInsightsPanel
-                insights={shopperData.insights}
-                onSelectZone={(zoneId) => setSelectedZoneId(zoneId)}
-              />
-            </div>
-          )}
-        </div>
+        <ShopperAiInsightsPanel
+          insights={shopperData.insights}
+          onSelectZone={(zoneId) => setSelectedZoneId(zoneId)}
+        />
       )}
 
       {/* 4. Analytics Graphs (Below the Store Map & AI Insights) */}
