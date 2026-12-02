@@ -28,3 +28,25 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #94A3B8;
 }
+
+/* Urgent items: a strong red that blinks in place. Static for people who prefer reduced motion. */
+@keyframes urgent-row-blink {
+  0%, 100% { background-color: #FEE2E2; }
+  50% { background-color: #FCA5A5; }
+}
+@keyframes urgent-dot-blink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.25; transform: scale(1.25); }
+}
+.urgent-row {
+  background-color: #FEE2E2;
+  box-shadow: inset 4px 0 0 #DC2626;
+  animation: urgent-row-blink 1.1s ease-in-out infinite;
+}
+.urgent-dot {
+  background-color: #DC2626;
+  animation: urgent-dot-blink 0.9s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .urgent-row, .urgent-dot { animation: none; }
+}

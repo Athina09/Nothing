@@ -82,7 +82,7 @@ export const AttentionPanel: React.FC<AttentionPanelProps> = ({ shelves, queues,
       {rows.length > 0 && (
         <ul className="-mx-2 divide-y divide-slate-200">
           {rows.map((r) => (
-            <li key={r.key} className={r.level === 'urgent' ? 'bg-red-50' : ''}>
+            <li key={r.key} className={r.level === 'urgent' ? 'urgent-row' : ''}>
               <details className="group">
                 <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-x-4 gap-y-2 px-2 py-3">
                   <div className="flex min-w-0 items-start gap-3">

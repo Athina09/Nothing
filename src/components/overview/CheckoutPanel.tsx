@@ -35,14 +35,14 @@ export const CheckoutPanel: React.FC<{ queues: readonly QueueStatus[]; freshness
           const s = summary(q);
           const u = counterUrgency(q);
           return (
-            <li key={q.counterId} className={u?.level === 'urgent' ? 'bg-red-50' : ''}>
+            <li key={q.counterId} className={u?.level === 'urgent' ? 'urgent-row' : ''}>
               <button type="button" onClick={() => navigate(`/queue-intelligence?focus=${encodeURIComponent(q.counterId)}`)} className="flex min-h-12 w-full items-center justify-between gap-4 px-2 py-2 text-left hover:bg-slate-50">
                 <span className="flex items-center gap-3">
                   <span aria-hidden className={`h-2.5 w-2.5 rounded-full ${u ? urgencyDot(u.level) : 'bg-transparent'}`} />
                   <span className="text-sm font-medium text-slate-900">{counterDisplayName(q.counterName, q.counterId)}</span>
                 </span>
                 <span className="text-right">
-                  <span className={`block text-sm ${s.over ? 'font-medium text-red-700' : s.muted ? 'text-slate-600' : 'text-slate-900'}`}>{s.text}</span>
+                  <span className={`block text-sm ${s.over ? 'font-bold text-red-600' : s.muted ? 'text-slate-600' : 'text-slate-900'}`}>{s.text}</span>
                   {u && u.overMinutes !== null && (
                     <span className={`block text-sm ${urgencyText(u.level)}`}>{URGENCY_LABEL[u.level]} · {u.overMinutes.toFixed(1)} min over target</span>
                   )}

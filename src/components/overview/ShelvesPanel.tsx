@@ -25,7 +25,7 @@ export const ShelvesPanel: React.FC<{ shelves: readonly ShelfStatus[]; freshness
             const level = shelfUrgency(s) ?? 'watch';
             const pct = Math.max(0, Math.min(100, s.stockPercentage ?? 0));
             return (
-              <li key={s.id} className={level === 'urgent' ? 'bg-red-50' : ''}>
+              <li key={s.id} className={level === 'urgent' ? 'urgent-row' : ''}>
                 <button type="button" onClick={() => navigate(`/smart-inventory?focus=${encodeURIComponent(s.id)}`)} className="flex min-h-14 w-full items-center justify-between gap-4 px-2 py-3 text-left hover:bg-slate-50">
                   <span className="flex min-w-0 items-start gap-3">
                     <span aria-hidden className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${urgencyDot(level)}`} />
@@ -37,7 +37,7 @@ export const ShelvesPanel: React.FC<{ shelves: readonly ShelfStatus[]; freshness
                   <span className="shrink-0 text-right">
                     <span className={`block text-sm ${urgencyText(level)}`}>{empty ? 'Empty' : `${s.currentUnits} of ${s.capacityUnits}`} · {URGENCY_LABEL[level]}</span>
                     <span className="mt-1 ml-auto block h-1 w-20 rounded-full bg-slate-200" role="img" aria-label={`${pct}% stocked`}>
-                      <span className={`block h-full rounded-full ${empty ? 'bg-red-600' : level === 'soon' ? 'bg-amber-500' : 'bg-slate-400'}`} style={{ width: `${pct}%` }} />
+                      <span className={`block h-full rounded-full ${empty ? 'urgent-dot' : level === 'soon' ? 'bg-amber-500' : 'bg-slate-400'}`} style={{ width: `${pct}%` }} />
                     </span>
                   </span>
                 </button>

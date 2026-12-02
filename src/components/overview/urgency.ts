@@ -14,8 +14,8 @@ export const URGENCY_RANK: Record<Urgency, number> = { urgent: 0, soon: 1, watch
 export const URGENT_OVER_MINUTES = 2;
 export const SOON_SHELF_PERCENT = 25;
 
-export const urgencyDot = (u: Urgency): string => (u === 'urgent' ? 'bg-red-600' : u === 'soon' ? 'bg-amber-500' : 'bg-slate-400');
-export const urgencyText = (u: Urgency): string => (u === 'urgent' ? 'font-medium text-red-700' : u === 'soon' ? 'font-medium text-amber-800' : 'text-slate-700');
+export const urgencyDot = (u: Urgency): string => (u === 'urgent' ? 'urgent-dot' : u === 'soon' ? 'bg-amber-500' : 'bg-slate-400');
+export const urgencyText = (u: Urgency): string => (u === 'urgent' ? 'font-bold text-red-600' : u === 'soon' ? 'font-medium text-amber-800' : 'text-slate-700');
 
 export interface CounterUrgency { level: Urgency; overMinutes: number | null }
 
