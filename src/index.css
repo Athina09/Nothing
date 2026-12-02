@@ -7,9 +7,8 @@
     border-color: #E2E8F0;
   }
   body {
-    background-color: #F4F5F7;
+    background-color: #F8FAFC;
     color: #0F172A;
-    font-size: 14px;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 }
@@ -28,12 +27,4 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #94A3B8;
-}
-
-/* Secondary text is 12px at the smallest: lift the hard-coded 9-11px sizes used across older components. */
-[class*="text-[9px]"],
-[class*="text-[10px]"],
-[class*="text-[11px]"] {
-  font-size: 12px !important;
-  line-height: 1rem !important;
 }

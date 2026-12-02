@@ -14,8 +14,8 @@ export const Card: React.FC<CardProps> = ({
   return (
     <div
       className={cn(
-        'bg-white border border-slate-200 rounded-lg overflow-hidden',
-        hoverEffect && 'hover:border-slate-300',
+        'bg-white border border-slate-200/90 rounded-2xl shadow-subtle transition-all duration-200 overflow-hidden',
+        hoverEffect && 'hover:shadow-card hover:border-slate-300',
         className
       )}
       {...props}

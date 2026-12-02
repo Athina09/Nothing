@@ -1,7 +1,7 @@
 {
-  "name": "RetailOS Shopper",
+  "name": "RetailEdge Shopper",
   "short_name": "RE Shopper",
-  "description": "RetailOS Smart In-Store Shopping Companion",
+  "description": "RetailEdge AI Smart In-Store Shopping Companion",
   "start_url": "/customer",
   "scope": "/customer",
   "display": "standalone",

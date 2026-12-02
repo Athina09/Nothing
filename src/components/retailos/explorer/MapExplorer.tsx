@@ -51,17 +51,13 @@ interface MapExplorerProps {
   onSelectionChange?: (selection: { id: string; kind: MapLocation['kind']; zoneId: string } | null) => void;
   /** A zone id selected elsewhere on the page (e.g. an insight card); highlighted without moving the view. */
   externalSelectedId?: string | null;
-  /** Ask the map to focus a location (zone / shelf / counter id or "POS02"); a new nonce re-focuses even the same target. */
-  focusRequest?: { target: string; nonce: number } | null;
-  /** `side` puts the details panel beside the map (wide pages); `stacked` puts it underneath (narrow columns). */
-  detailsLayout?: 'side' | 'stacked';
 }
 
 const pill = (active: boolean): string =>
-  `min-h-11 rounded-md px-3 text-sm sm:min-h-9 ${active ? 'bg-white font-medium text-slate-900 ring-1 ring-slate-300' : 'text-slate-600 hover:text-slate-900'}`;
-const toolButton = 'inline-flex min-h-11 items-center justify-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-700 hover:bg-slate-50 sm:min-h-9';
+  `min-h-11 rounded-md px-3 text-sm font-medium sm:min-h-9 ${active ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+const toolButton = 'grid min-h-11 min-w-11 place-items-center rounded-md border border-slate-200 bg-white px-2 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:min-h-9 sm:min-w-9';
 
-export const MapExplorer: React.FC<MapExplorerProps> = ({ storeId, zones, shelves, counters, connected, observedAt = null, cameraPanel, initialTab = '2d', initialLayer = 'occupancy', onOpenCounter, dataAvailable = true, onSelectionChange, externalSelectedId, focusRequest, detailsLayout = 'side' }) => {
+export const MapExplorer: React.FC<MapExplorerProps> = ({ storeId, zones, shelves, counters, connected, observedAt = null, cameraPanel, initialTab = '2d', initialLayer = 'occupancy', onOpenCounter, dataAvailable = true, onSelectionChange, externalSelectedId }) => {
   const { map, failed } = useStoreMap(storeId);
   const reduceMotion = usePrefersReducedMotion();
   const [tab, setTab] = useState<ExplorerTab>(initialTab);
@@ -191,12 +187,10 @@ export const MapExplorer: React.FC<MapExplorerProps> = ({ storeId, zones, shelve
     return {
       id: l.id, title: l.label, subtitle: l.detail,
       rows: [
-        { label: 'Visitors in period', value: z ? z.totalVisitors.toLocaleString() : dash },
         { label: 'Shoppers now', value: z?.currentOccupancy != null ? String(z.currentOccupancy) : dash },
         { label: 'Zone capacity', value: z ? String(z.capacityLimit) : dash },
         { label: 'Average dwell', value: z?.avgDwellMinutes != null ? `${z.avgDwellMinutes.toFixed(1)} min` : dash },
         { label: 'Peak hour', value: z?.peakHour ?? dash },
-        { label: 'Cameras', value: z?.monitoredByCameras?.length ? z.monitoredByCameras.join(', ') : dash },
         { label: 'Shelf condition', value: shelvesHere.length ? STOCK_LABEL[zoneStock(l.zoneId)] : dash },
       ],
       shelves: shelvesHere,
@@ -250,34 +244,19 @@ export const MapExplorer: React.FC<MapExplorerProps> = ({ storeId, zones, shelve
     if (externalSelectedId !== undefined && externalSelectedId !== null && externalSelectedId !== reported.current && externalSelectedId !== reportedZone.current && byId.has(externalSelectedId)) setSelectedId(externalSelectedId);
   }, [externalSelectedId, byId]);
 
-  const resolveTarget = useCallback((target: string): MapLocation | undefined => {
-    if (!map) return undefined;
-    const lower = target.toLowerCase();
-    const counterMatch = /^(?:cnt-|pos)0*(\d+)$/.exec(lower);
-    return (
-      byId.get(target) ??
-      (counterMatch ? locations.find((l) => l.kind === 'counter' && queueNumber(map.sections.find((z) => z.id === l.zoneId)?.name ?? '') === counterMatch[1]) : undefined) ??
-      locations.find((l) => l.label.toLowerCase() === lower)
-    );
-  }, [map, byId, locations]);
-
   // Deep link: ?focus=<zone id | shelf id | counter id | POS02> takes the user straight to that location (used by alerts).
   useEffect(() => {
     const target = params.get('focus');
     if (!target || !map || handledFocus.current === target) return;
+    const lower = target.toLowerCase();
+    const counterMatch = /^(?:cnt-|pos)0*(\d+)$/.exec(lower);
+    const found =
+      byId.get(target) ??
+      (counterMatch ? locations.find((l) => l.kind === 'counter' && queueNumber(map.sections.find((s) => s.id === l.zoneId)?.name ?? '') === counterMatch[1]) : undefined) ??
+      locations.find((l) => l.label.toLowerCase() === lower);
     handledFocus.current = target;
-    const found = resolveTarget(target);
     if (found) pick(found.id, true, true);
-  }, [params, map, resolveTarget, pick]);
-
-  // Focus requested by the page (a row in a list, for example).
-  const lastRequest = useRef(0);
-  useEffect(() => {
-    if (!focusRequest || !map || focusRequest.nonce === lastRequest.current) return;
-    lastRequest.current = focusRequest.nonce;
-    const found = resolveTarget(focusRequest.target);
-    if (found) pick(found.id, true, true);
-  }, [focusRequest, map, resolveTarget, pick]);
+  }, [params, map, byId, locations, pick]);
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') { clear(); return; }
@@ -304,13 +283,32 @@ export const MapExplorer: React.FC<MapExplorerProps> = ({ storeId, zones, shelve
   const selectedCounterZone = selectedZone && map?.sections.some((s) => s.id === selectedZone && isCounterZone(s)) ? selectedZone : null;
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white" data-testid="map-explorer" onKeyDown={onKey}>
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-2">
+    <section className="rounded-xl border border-slate-200 bg-white shadow-sm" data-testid="map-explorer" onKeyDown={onKey}>
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
         <div role="tablist" aria-label="Store view" className="inline-flex gap-1 rounded-lg bg-slate-100 p-1" onKeyDown={onTabKey}>
           {tabs.map((t) => (
             <button key={t.id} id={`explorer-tab-${t.id}`} role="tab" type="button" aria-selected={tab === t.id} aria-controls="explorer-panel" tabIndex={tab === t.id ? 0 : -1} onClick={() => setTab(t.id)} className={pill(tab === t.id)}>{t.label}</button>
           ))}
         </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {map && (
+            <button type="button" onClick={() => setShowIssues((v) => !v)} className={`min-h-11 rounded-full px-3 sm:min-h-0 sm:py-1 ${issues.length ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'}`} aria-expanded={showIssues}>
+              {issues.length ? `Floor plan check: ${issues.length} issue${issues.length > 1 ? 's' : ''}` : 'Floor plan verified'}
+            </button>
+          )}
+          <span className={`rounded-full px-2.5 py-1 font-medium ${connected ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>{connected ? 'Live feed connected' : 'Disconnected'}</span>
+        </div>
+      </header>
+
+      {showIssues && map && (
+        <div className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700" data-testid="floor-plan-issues">
+          {issues.length === 0 ? <p>No missing geometry, duplicate ids, out-of-bounds or overlapping fixtures, and every walkway point is reachable from the entrance.</p> : (
+            <ul className="list-disc space-y-1 pl-4">{issues.map((i, n) => <li key={n}><span className="font-semibold uppercase">{i.severity}</span> · {i.message}</li>)}</ul>
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
         <LocationSearch locations={locations} onPick={(id) => pick(id, true)} query={query} onQueryChange={setQuery} />
         <div role="group" aria-label="Map layer" className="inline-flex gap-1 rounded-lg bg-slate-100 p-1">
           {LAYERS.map((l) => (
@@ -323,29 +321,16 @@ export const MapExplorer: React.FC<MapExplorerProps> = ({ storeId, zones, shelve
             <button type="button" aria-pressed={listMode} onClick={() => setListMode(true)} className={pill(listMode)}>List</button>
           </div>
         )}
-        <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
-          {map && issues.length > 0 && (
-            <button type="button" onClick={() => setShowIssues((v) => !v)} className="font-medium text-amber-800 underline-offset-2 hover:underline" aria-expanded={showIssues}>
-              Floor plan check: {issues.length} issue{issues.length > 1 ? 's' : ''}
-            </button>
-          )}
-          <span className={connected ? '' : 'font-medium text-amber-800'}>{connected ? 'Live' : 'Disconnected'}</span>
-        </div>
+        {(focused || (tab === '2d' && !viewport.isFitted)) && (
+          <button type="button" onClick={backToOverview} className="min-h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:min-h-9">← Back to store overview</button>
+        )}
       </div>
 
-      {showIssues && map && (
-        <div className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700" data-testid="floor-plan-issues">
-          {issues.length === 0 ? <p>No missing geometry, duplicate ids, out-of-bounds or overlapping fixtures, and every walkway point is reachable from the entrance.</p> : (
-            <ul className="list-disc space-y-1 pl-4">{issues.map((i, n) => <li key={n}><span className="font-semibold uppercase">{i.severity}</span> · {i.message}</li>)}</ul>
-          )}
-        </div>
-      )}
+      {!connected && <p className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800" role="status">Disconnected from the live feed - showing the last stored values.</p>}
+      {!dataAvailable && <p className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-600" role="status">No observations are available yet for this store, so metric values show as unavailable.</p>}
 
-      {!connected && <p className="border-b border-slate-200 px-4 py-2 text-xs font-medium text-amber-800" role="status">Disconnected from the live feed - showing the last stored values.</p>}
-      {!dataAvailable && <p className="border-b border-slate-200 px-4 py-2 text-xs text-slate-600" role="status">No observations are available yet for this store, so metric values show as unavailable.</p>}
-
-      <div className={`grid grid-cols-1 ${detailsLayout === 'side' ? 'lg:grid-cols-[minmax(0,1fr)_300px]' : ''}`}>
-        <div id="explorer-panel" role="tabpanel" aria-labelledby={`explorer-tab-${tab}`} className="p-3 sm:p-4">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div id="explorer-panel" role="tabpanel" aria-labelledby={`explorer-tab-${tab}`} className="bg-slate-50 p-3 sm:p-4">
           {failed ? (
             <div className="grid h-72 place-items-center px-6 text-center text-sm text-slate-600" role="alert">The store map could not be loaded, so the map views are unavailable.</div>
           ) : !map ? (
@@ -355,19 +340,14 @@ export const MapExplorer: React.FC<MapExplorerProps> = ({ storeId, zones, shelve
               <LocationList locations={locations} query={query} metricOf={metricOf} selectedId={selectedId} onPick={(id) => pick(id, true)} />
             ) : (
               <>
-                <div className="relative">
-                <div className="absolute left-3 top-3 z-10 flex flex-wrap items-center gap-1 rounded-md border border-slate-200 bg-white p-1" role="toolbar" aria-label="Map view controls">
-                  <button type="button" className={toolButton} onClick={viewport.zoomIn} aria-label="Zoom in">+ <span className="hidden sm:inline">Zoom in</span></button>
-                  <button type="button" className={toolButton} onClick={viewport.zoomOut} aria-label="Zoom out">− <span className="hidden sm:inline">Zoom out</span></button>
+                <div className="mb-2 flex flex-wrap items-center gap-2" role="toolbar" aria-label="Map view controls">
+                  <button type="button" className={toolButton} onClick={viewport.zoomIn} aria-label="Zoom in">＋<span className="ml-1 hidden sm:inline">Zoom in</span></button>
+                  <button type="button" className={toolButton} onClick={viewport.zoomOut} aria-label="Zoom out">－<span className="ml-1 hidden sm:inline">Zoom out</span></button>
                   <button type="button" className={toolButton} onClick={viewport.fit}>Fit to store</button>
                   <button type="button" className={toolButton} onClick={() => { viewport.fit(); setFocused(false); clear(); }}>Reset view</button>
-                  <span className="px-1 text-xs text-slate-600" title="Drag to pan. Ctrl or ⌘ + scroll to zoom.">{Math.round(viewport.zoom * 100)}%</span>
-                  {(focused || !viewport.isFitted) && (
-                    <button type="button" onClick={backToOverview} className={`${toolButton} font-medium text-blue-700`}>← Back to store overview</button>
-                  )}
+                  <span className="ml-auto text-xs text-slate-500">{Math.round(viewport.zoom * 100)}% · drag to pan · Ctrl/⌘ + scroll to zoom</span>
                 </div>
-              <MapView2D map={map} locations={byId} selectedId={selectedId} hoverId={hoverId} onHover={setHoverId} onSelect={(id) => pick(id, false)} viewport={viewport} styleOf={styleOf} metricOf={metricOf} badgeOf={badgeOf} />
-              </div>
+                <MapView2D map={map} locations={byId} selectedId={selectedId} hoverId={hoverId} onHover={setHoverId} onSelect={(id) => pick(id, false)} viewport={viewport} styleOf={styleOf} metricOf={metricOf} badgeOf={badgeOf} />
               </>
             )
           ) : tab === '3d' ? (
@@ -394,7 +374,7 @@ export const MapExplorer: React.FC<MapExplorerProps> = ({ storeId, zones, shelve
           )}
         </div>
 
-        <LocationDetails stacked={detailsLayout === 'stacked'} detail={detail} onSelectShelf={(id) => pick(id, true)} onOpenCounter={onOpenCounter} onClear={clear} onBackToOverview={focused ? backToOverview : undefined} />
+        <LocationDetails detail={detail} onSelectShelf={(id) => pick(id, true)} onOpenCounter={onOpenCounter} onClear={clear} onBackToOverview={focused ? backToOverview : undefined} />
       </div>
     </section>
   );

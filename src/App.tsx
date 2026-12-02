@@ -48,14 +48,14 @@ const CustomerHelp = lazy(() => import('./pages/customer/CustomerHelp').then((m)
 const StaffLoadingFallback = () => (
   <div className="min-h-[50vh] flex flex-col items-center justify-center p-8 space-y-3">
     <div className="h-8 w-8 rounded-full border-3 border-blue-600 border-t-transparent animate-spin" />
-    <span className="text-xs font-semibold text-slate-500">Loading RetailOS Staff...</span>
+    <span className="text-xs font-semibold text-slate-500">Loading RetailEdge Staff...</span>
   </div>
 );
 
 const CustomerLoadingFallback = () => (
   <div className="min-h-[50vh] flex flex-col items-center justify-center p-8 space-y-3">
     <div className="h-8 w-8 rounded-full border-3 border-blue-600 border-t-transparent animate-spin" />
-    <span className="text-xs font-semibold text-slate-500">Loading RetailOS Shopper...</span>
+    <span className="text-xs font-semibold text-slate-500">Loading RetailEdge Shopper...</span>
   </div>
 );
 

@@ -60,10 +60,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
           title={isCollapsed ? 'Click to expand sidebar' : undefined}
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-blue-600 text-white">
-            <ShieldCheck className="h-4 w-4" />
+          <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shrink-0 shadow-sm shadow-blue-500/20">
+            <ShieldCheck className="w-5 h-5" />
           </div>
-          {!isCollapsed && <span className="truncate text-base font-semibold text-slate-900">RetailOS</span>}
+          {!isCollapsed && (
+            <div className="flex flex-col min-w-0 transition-opacity duration-200">
+              <span className="font-semibold text-slate-900 tracking-tight text-base leading-tight">
+                RetailEdge<span className="text-blue-600 font-semibold">.AI</span>
+              </span>
+              <span className="text-caption uppercase font-semibold tracking-wider text-slate-400">
+                Retail Analytics
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Mobile close button */}

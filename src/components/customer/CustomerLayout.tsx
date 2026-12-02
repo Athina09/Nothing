@@ -111,7 +111,7 @@ export const CustomerLayout: React.FC = () => {
             Loading store information...
           </div>
         )}
-        {phase === 'error' && <BackendState error={error} onRetry={() => void load()} what="The RetailOS shopping assistant" compact />}
+        {phase === 'error' && <BackendState error={error} onRetry={() => void load()} what="The RetailEdge shopping assistant" compact />}
         {phase === 'ready' && !ctx && (
           <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 text-center text-sm text-[#64748B]">No store is set up on this server yet.</div>
         )}

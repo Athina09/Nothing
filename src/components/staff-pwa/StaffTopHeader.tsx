@@ -55,7 +55,7 @@ export const StaffTopHeader: React.FC<StaffTopHeaderProps> = ({
           <div>
             <div className="flex items-center gap-1.5 leading-none">
               <span className="font-bold text-slate-900 text-sm tracking-tight">
-                RetailOS<span className="font-semibold text-slate-500"> Staff</span>
+                RetailEdge<span className="text-blue-600 font-extrabold">.Staff</span>
               </span>
               <span className="text-[11px] font-mono font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200">
                 CHN-104
@@ -70,7 +70,7 @@ export const StaffTopHeader: React.FC<StaffTopHeaderProps> = ({
           {/* Online / Offline Status Badge */}
           {isOnline ? (
             <span
-              title="Connected to RetailOS Store Gateway"
+              title="Connected to RetailEdge Store Gateway"
               className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
