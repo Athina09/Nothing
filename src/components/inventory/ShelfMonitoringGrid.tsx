@@ -106,7 +106,7 @@ export const ShelfMonitoringGrid: React.FC<ShelfMonitoringGridProps> = ({
                   isSelected
                     ? 'bg-blue-50/50 border-blue-500 ring-2 ring-blue-500/20 shadow-sm'
                     : isCritical
-                    ? 'bg-rose-50/20 border-rose-200 hover:border-rose-300'
+                    ? 'bg-red-50 border-red-300 border-l-4 border-l-red-600 hover:border-red-400'
                     : isLow
                     ? 'bg-amber-50/15 border-amber-200 hover:border-amber-300'
                     : 'bg-white border-slate-200 hover:border-slate-300 shadow-2xs hover:shadow-xs'

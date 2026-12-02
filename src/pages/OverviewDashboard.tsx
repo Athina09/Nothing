@@ -1,10 +1,7 @@
 import React from 'react';
 import { KpiCardsSection } from '../components/dashboard/KpiCardsSection';
 import { CameraSection } from '../components/dashboard/CameraSection';
-import { TrafficAnalyticsSection } from '../components/dashboard/TrafficAnalyticsSection';
-import { InventorySnapshotSection } from '../components/dashboard/InventorySnapshotSection';
-import { QueueSnapshotSection } from '../components/dashboard/QueueSnapshotSection';
-import { AiActionCenterSection } from '../components/dashboard/AiActionCenterSection';
+import { OverviewPanels } from '../components/overview/OverviewPanels';
 import { BackendState } from '../components/common/BackendState';
 import { useStore } from '../context/StoreContext';
 
@@ -21,17 +18,8 @@ export const OverviewDashboard: React.FC = () => {
       {/* 2. Live AI Cameras (Single Row of 4 Feeds) */}
       <CameraSection />
 
-      {/* 3. Inventory Status & Checkout Queues */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <InventorySnapshotSection />
-        <QueueSnapshotSection />
-      </div>
-
-      {/* 4. Customer Traffic Trend (left) and AI Action Center (right), one row */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch [&>*]:h-full">
-        <TrafficAnalyticsSection />
-        <AiActionCenterSection />
-      </div>
+      {/* 3. Needs attention, checkout, shelves and visits */}
+      <OverviewPanels />
     </div>
   );
 };

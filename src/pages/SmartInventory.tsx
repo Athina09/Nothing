@@ -15,6 +15,7 @@ import type {
 } from '../types/retail';
 import { InventoryHeader } from '../components/inventory/InventoryHeader';
 import { InventoryKpis } from '../components/inventory/InventoryKpis';
+import { UrgentShelves } from '../components/inventory/UrgentShelves';
 import { MapExplorer } from '../components/retailos/explorer/MapExplorer';
 import { useExplorerData } from '../components/retailos/explorer/useExplorerData';
 import { useSearchParams } from 'react-router-dom';
@@ -224,26 +225,21 @@ export const SmartInventory: React.FC = () => {
         }}
       />
 
+      <UrgentShelves
+        shelves={inventoryData.shelves}
+        onCreateTask={(shelf) => {
+          setTaskTargetShelf(shelf);
+          setTaskTargetProduct(inventoryData.products.find((p) => p.shelfId === shelf.id) ?? null);
+          setIsCreateTaskModalOpen(true);
+        }}
+        onShowOnMap={(shelfId) => {
+          setSearchParams({ focus: shelfId });
+          document.querySelector('[data-testid="map-explorer"]')?.scrollIntoView({ block: 'start' });
+        }}
+      />
+
       {/* 2. Key Inventory Metrics (Single Row of 6 Cards) */}
       <InventoryKpis data={inventoryData} isLoading={isLoading} />
-
-      {!IS_DEMO_MODE && (
-        <MapExplorer
-          storeId={selectedStoreId}
-          zones={explorerData.zones}
-          shelves={explorerData.shelves.length ? explorerData.shelves : inventoryData?.shelves ?? []}
-          counters={[]}
-          connected={realtimeStatus === 'live'}
-          initialLayer="inventory"
-          dataAvailable={explorerData.available}
-          onSelectionChange={(sel) => {
-            if (sel?.kind !== 'shelf') return;
-            setSelectedShelfId(sel.id);
-            const shelf = inventoryData?.shelves.find((x) => x.id === sel.id);
-            if (shelf?.associatedCameraId) setSelectedCameraId(shelf.associatedCameraId);
-          }}
-        />
-      )}
 
       {/* 3. Live Optical Shelf Camera Feed (Left) & Planogram match Inspector (Right) */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
@@ -335,6 +331,25 @@ export const SmartInventory: React.FC = () => {
             setTaskTargetProduct(product);
             setTaskTargetShelf(inventoryData.shelves.find((s) => s.id === product.shelfId) || null);
             setIsCreateTaskModalOpen(true);
+          }}
+        />
+      )}
+
+      <h2 className="pt-2 text-lg font-semibold text-slate-900">Store map</h2>
+      {!IS_DEMO_MODE && (
+        <MapExplorer
+          storeId={selectedStoreId}
+          zones={explorerData.zones}
+          shelves={explorerData.shelves.length ? explorerData.shelves : inventoryData?.shelves ?? []}
+          counters={[]}
+          connected={realtimeStatus === 'live'}
+          initialLayer="inventory"
+          dataAvailable={explorerData.available}
+          onSelectionChange={(sel) => {
+            if (sel?.kind !== 'shelf') return;
+            setSelectedShelfId(sel.id);
+            const shelf = inventoryData?.shelves.find((x) => x.id === sel.id);
+            if (shelf?.associatedCameraId) setSelectedCameraId(shelf.associatedCameraId);
           }}
         />
       )}
