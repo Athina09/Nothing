@@ -5,6 +5,12 @@ import * as THREE from 'three';
 import type { MapSection, StoreMapData } from '../../services/customer/types';
 import { useStoreMap } from './useStoreMap';
 import { usePrefersReducedMotion } from './explorer/usePrefersReducedMotion';
+import type { ShelfDetail, ZoneMetrics } from '../../types/retail';
+import { ActivityFeed } from './queue3d/ActivityFeed';
+import { Crowd } from './queue3d/Crowd';
+import { Pulse } from './queue3d/Pulse';
+import { useChangeFeed, type FeedEvent } from './queue3d/useChangeFeed';
+import { rackBody, shelfRect } from './explorer/floorPlan';
 import { CameraRig, type CameraMode, type CameraRequest, type OrbitHandle } from './queue3d/CameraRig';
 import { Lane, laneGeometry, trimZeros } from './queue3d/Lane';
 import { DepartmentFixtures, Shelving } from './queue3d/Shelving';
@@ -12,7 +18,7 @@ import type { Detail } from './queue3d/Shopper';
 import { SectionSigns } from './queue3d/Signs';
 import { StoreShell } from './queue3d/StoreShell';
 import { CLOSED_COLOR, CONGESTION_COLOR, type Queue3DCounter } from './queue3d/types';
-import { sceneScale } from './queue3d/units';
+import { rectCentre, sceneScale } from './queue3d/units';
 
 export type { Queue3DCounter } from './queue3d/types';
 
@@ -30,6 +36,12 @@ interface Queue3DProps {
   focusNonce?: number;
   /** Changes whenever the view should return to the whole store. */
   resetNonce?: number;
+  /** Live zone occupancy: sets how many shoppers walk the floor and which zones they visit. */
+  zones?: readonly ZoneMetrics[];
+  /** Shoppers in the store right now (store-level reading); falls back to the zone total. */
+  occupancy?: number | null;
+  /** Live shelf conditions. */
+  shelves?: readonly ShelfDetail[];
   /** Render without its own card chrome (inside the map explorer). */
   embedded?: boolean;
 }
@@ -55,9 +67,14 @@ interface StoreSceneProps {
   request: CameraRequest;
   controls: React.RefObject<OrbitHandle | null>;
   reduceMotion: boolean;
+  zones: readonly ZoneMetrics[];
+  shelves: readonly ShelfDetail[];
+  occupancy: number | null;
+  pulse: FeedEvent | null;
+  onCrowdStats: (shown: number, total: number) => void;
 }
 
-const StoreScene: React.FC<StoreSceneProps> = ({ map, counters, quality, selectedZone, onSelectLane, request, controls, reduceMotion }) => {
+const StoreScene: React.FC<StoreSceneProps> = ({ map, counters, quality, selectedZone, onSelectLane, request, controls, reduceMotion, zones, shelves, occupancy, pulse, onCrowdStats }) => {
   const scale = useMemo(() => sceneScale(map.layout), [map.layout]);
   const detail: Detail = quality === 'full' ? 'full' : 'light';
   const byIndex = useMemo(() => new Map(counters.map((c) => [counterIndex(c.counterName) ?? c.counterName, c])), [counters]);
@@ -89,14 +106,40 @@ const StoreScene: React.FC<StoreSceneProps> = ({ map, counters, quality, selecte
     return new THREE.Vector3(g.cx, 0, g.tillZ);
   }, [selectedZone, lanes, scale]);
 
+  // Where the latest change happened, so the scene can pulse there.
+  const pulseAt = useMemo(() => {
+    if (!pulse) return null;
+    const t = pulse.target;
+    if (t.kind === 'counter') {
+      const zone = lanes.find((l) => (/^Q(\d+)/.exec(l.name)?.[1] ?? '').replace(/^0+/, '') === (/(\d+)\s*$/.exec(t.name)?.[1] ?? '').replace(/^0+/, ''));
+      if (!zone) return null;
+      const g = laneGeometry(zone, scale);
+      return { x: g.cx, z: g.cz, radius: Math.max(g.width, g.depth) * 0.45 };
+    }
+    if (t.kind === 'shelf') {
+      const sh = map.shelves.find((s) => s.shelfId === t.id);
+      if (!sh) return null;
+      const rack = map.sections.find((s) => s.id === sh.zoneId && s.type === 'aisle');
+      const r = shelfRect(sh, rack);
+      const [x, z] = rectCentre(r, scale);
+      return { x, z, radius: 1.4 };
+    }
+    const zone = map.sections.find((s) => s.id === t.id);
+    if (!zone) return null;
+    const [x, z] = rectCentre(zone.type === 'aisle' ? { ...rackBody(zone) } : zone, scale);
+    return { x, z, radius: Math.max(zone.width, zone.height) * scale.metersPerUnit * 0.45 };
+  }, [pulse, lanes, map, scale]);
+
   const half = { x: (scale.mapWidth * scale.metersPerUnit) / 2, z: (scale.mapHeight * scale.metersPerUnit) / 2 };
 
   return (
     <group>
       <StoreShell scale={scale} focus={focus} full={quality === 'full'} />
-      <Shelving racks={racks} scale={scale} detail={detail} />
+      <Shelving racks={racks} scale={scale} detail={detail} placements={map.shelves} shelves={shelves} />
       <DepartmentFixtures sections={map.sections} scale={scale} />
       <SectionSigns sections={map.sections} scale={scale} />
+      {pulse && pulseAt && <Pulse x={pulseAt.x} z={pulseAt.z} radius={pulseAt.radius} tone={pulse.tone} nonce={pulse.id} reduceMotion={reduceMotion} />}
+      <Crowd map={map} scale={scale} zones={zones} detail={detail} reduceMotion={reduceMotion} occupancy={occupancy} onStats={onCrowdStats} />
       {lanes.map((zone, i) => (
         <Lane
           key={zone.id}
@@ -172,7 +215,7 @@ class SceneBoundary extends React.Component<SceneBoundaryProps, { failed: boolea
 const buttonClass = (disabled = false): string =>
   `min-h-11 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium sm:min-h-9 ${disabled ? 'text-slate-300' : 'text-slate-700 hover:bg-slate-50'}`;
 
-export const Queue3D: React.FC<Queue3DProps> = ({ storeId, counters, observedAt = null, connected = false, selectedZoneId, onSelectZone, focusNonce = 0, resetNonce = 0, embedded = false }) => {
+export const Queue3D: React.FC<Queue3DProps> = ({ storeId, counters, observedAt = null, connected = false, selectedZoneId, onSelectZone, focusNonce = 0, resetNonce = 0, zones = [], shelves = [], occupancy = null, embedded = false }) => {
   const { map, failed } = useStoreMap(storeId);
   const reduceMotion = usePrefersReducedMotion();
   const controlsRef = useRef<OrbitHandle>(null);
@@ -182,6 +225,8 @@ export const Queue3D: React.FC<Queue3DProps> = ({ storeId, counters, observedAt 
   const [drag, setDrag] = useState<DragMode>('rotate');
   const [overhead, setOverhead] = useState(false);
   const [zoomKey, setZoomKey] = useState(false);
+  const feed = useChangeFeed(counters, shelves, zones);
+  const [crowd, setCrowd] = useState<{ shown: number; total: number }>({ shown: 0, total: 0 });
   const selectedZone = selectedZoneId !== undefined ? selectedZoneId : internalZone;
   const hasSelectedCounter = useMemo(() => !!map?.sections.some((s) => s.type === 'checkout' && s.id === selectedZone), [map, selectedZone]);
   const coarsePointer = useMemo(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches, []);
@@ -257,7 +302,8 @@ export const Queue3D: React.FC<Queue3DProps> = ({ storeId, counters, observedAt 
         <span className="text-slate-400">Hold Ctrl / ⌘ and scroll to zoom</span>
       </div>
 
-      <div className="h-[420px] w-full overflow-hidden rounded-lg bg-gradient-to-b from-slate-100 to-slate-200 sm:h-[480px]">
+      <div className="relative h-[420px] w-full overflow-hidden rounded-lg bg-gradient-to-b from-slate-100 to-slate-200 sm:h-[480px]">
+        {map && !failed && <ActivityFeed events={feed} />}
         {failed ? (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-slate-600" role="alert">
             The store map could not be loaded, so the 3D view is unavailable.
@@ -267,7 +313,7 @@ export const Queue3D: React.FC<Queue3DProps> = ({ storeId, counters, observedAt 
         ) : (
           <SceneBoundary onLighter={() => setQuality('light')}>
             <Canvas key={quality} shadows={quality === 'full'} dpr={quality === 'full' ? [1, 1.75] : 1} camera={{ position: [0, 40, 60], fov: 40, near: 0.1, far: 400 }}>
-              <StoreScene map={map} counters={counters} quality={quality} selectedZone={selectedZone ?? null} onSelectLane={selectLane} request={request} controls={controlsRef} reduceMotion={reduceMotion} />
+              <StoreScene map={map} counters={counters} quality={quality} selectedZone={selectedZone ?? null} onSelectLane={selectLane} request={request} controls={controlsRef} reduceMotion={reduceMotion} zones={zones} shelves={shelves} occupancy={occupancy} pulse={feed[0] ?? null} onCrowdStats={(shown, total) => setCrowd({ shown, total })} />
               <OrbitControls
                 ref={controlsRef}
                 makeDefault
@@ -289,7 +335,7 @@ export const Queue3D: React.FC<Queue3DProps> = ({ storeId, counters, observedAt 
         )}
       </div>
       <p className="mt-3 text-xs text-slate-500">
-        Shopper positions are illustrative. Lane counts come from queue observations.
+        {crowd.total > 0 ? `Showing ${crowd.shown} of ${crowd.total} shoppers in store. ` : ''}Shopper positions are illustrative; counts come from the cameras. Lane counts come from queue observations.
         {map ? ` Scale: 1 map unit = ${map.layout.metersPerUnit} m; fixtures are drawn at real-world size.` : ''}
       </p>
     </section>

@@ -379,6 +379,8 @@ export const QueueIntelligence: React.FC = () => {
           connected={realtimeStatus === 'live'}
           observedAt={queueData.lastObservationAt}
           cameraPanel={cameraPanel}
+          initialTab="3d"
+          storeOccupancy={explorerData.occupancy}
           initialLayer="queues"
           dataAvailable={explorerData.available || queueData.dataState !== 'unavailable'}
           onOpenCounter={(name) => {

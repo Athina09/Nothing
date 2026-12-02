@@ -145,3 +145,80 @@ export const SlotShopper: React.FC<SlotShopperProps> = ({ active, x, z, outfit, 
     </group>
   );
 };
+
+/* ------------------------------------------------------------------------------------------------ walking shopper */
+
+/** Handles to the pivots the crowd simulation animates (hips and shoulders). */
+export interface WalkerRig {
+  root: THREE.Group | null;
+  body: THREE.Group | null;
+  legL: THREE.Group | null;
+  legR: THREE.Group | null;
+  armL: THREE.Group | null;
+  armR: THREE.Group | null;
+}
+
+export const emptyRig = (): WalkerRig => ({ root: null, body: null, legL: null, legR: null, armL: null, armR: null });
+
+const BASKET = new THREE.BoxGeometry(0.3, 0.16, 0.2);
+const BASKET_MATERIAL = new THREE.MeshStandardMaterial({ color: '#2F6FB3', roughness: 0.6 });
+
+interface WalkerProps {
+  outfit: number;
+  rig: WalkerRig;
+  detail: Detail;
+  /** Carries a shopping basket in the right hand. */
+  basket?: boolean;
+}
+
+/** A shopper whose legs and arms hang from pivots, so a walk cycle can swing them. Faces +z like `Shopper`. */
+export const Walker: React.FC<WalkerProps> = ({ outfit, rig, detail, basket = false }) => {
+  const m = materialsFor(outfit);
+  if (detail === 'light') {
+    return (
+      <group ref={(g) => { rig.root = g; }}>
+        <mesh geometry={GEO.body} material={m.shirt} position={[0, 0.77, 0]} />
+        <mesh geometry={GEO.head} material={m.skin} position={[0, 1.6, 0]} />
+      </group>
+    );
+  }
+  return (
+    <group ref={(g) => { rig.root = g; }} scale={0.96}>
+      <group ref={(g) => { rig.body = g; }}>
+        {[-1, 1].map((side) => (
+          <group key={`leg${side}`} ref={(g) => { if (side < 0) rig.legL = g; else rig.legR = g; }} position={[side * 0.09, 0.88, 0]}>
+            <mesh geometry={GEO.leg} material={m.pants} position={[0, -0.4, 0]} castShadow />
+            <mesh geometry={GEO.foot} material={SHOE} position={[0, -0.85, 0.04]} castShadow />
+          </group>
+        ))}
+        <mesh geometry={GEO.pelvis} material={m.pants} position={[0, 0.95, 0]} scale={[1, 1, 0.62]} castShadow />
+        <mesh geometry={GEO.torso} material={m.shirt} position={[0, 1.27, 0]} scale={[1, 1, 0.62]} castShadow />
+        <mesh geometry={GEO.neck} material={m.skin} position={[0, 1.55, 0]} />
+        <mesh geometry={GEO.head} material={m.skin} position={[0, 1.66, 0]} castShadow />
+        <mesh geometry={GEO.hair} material={m.hair} position={[0, 1.675, -0.005]} rotation={[-0.15, 0, 0]} />
+        <mesh geometry={GEO.nose} material={m.skin} position={[0, 1.655, 0.105]} />
+        {[-1, 1].map((side) => (
+          <group key={`arm${side}`} ref={(g) => { if (side < 0) rig.armL = g; else rig.armR = g; }} position={[side * 0.225, 1.47, 0]}>
+            <mesh geometry={GEO.arm} material={m.shirt} position={[0, -0.29, 0]} castShadow />
+            <mesh geometry={GEO.hand} material={m.skin} position={[0, -0.6, 0]} />
+            {basket && side > 0 && <mesh geometry={BASKET} material={BASKET_MATERIAL} position={[0.06, -0.72, 0]} castShadow />}
+          </group>
+        ))}
+      </group>
+    </group>
+  );
+};
+
+const SWING_LEG = 0.55;
+const SWING_ARM = 0.45;
+const BOB = 0.025;
+
+/** Poses the rig: `amount` 0 = standing, 1 = full stride. Phase advances with distance walked. */
+export function poseWalker(rig: WalkerRig, phase: number, amount: number): void {
+  const s = Math.sin(phase) * amount;
+  if (rig.legL) rig.legL.rotation.x = s * SWING_LEG;
+  if (rig.legR) rig.legR.rotation.x = -s * SWING_LEG;
+  if (rig.armL) rig.armL.rotation.x = -s * SWING_ARM;
+  if (rig.armR) rig.armR.rotation.x = s * SWING_ARM * 0.5; // the basket arm swings less
+  if (rig.body) rig.body.position.y = Math.abs(Math.cos(phase)) * BOB * amount;
+}

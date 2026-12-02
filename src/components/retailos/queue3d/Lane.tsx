@@ -119,7 +119,7 @@ export const Lane: React.FC<LaneProps> = ({ zone, laneIndex, counter, scale, sel
       </mesh>
 
       <group position={[g.cx, 0, g.tillZ]}>
-        <CheckoutStation counterNumber={posIndex} closed={closed} cashierOutfit={laneIndex * 2 + 1} detail={detail} onClick={select} />
+        <CheckoutStation counterNumber={posIndex} closed={closed} cashierOutfit={laneIndex * 2 + 1} detail={detail} busy={reportedWaiting > 0} items={Math.ceil(reportedWaiting / 3)} reduceMotion={reduceMotion} onClick={select} />
       </group>
       {detail === 'full' && <QueueBarriers x={g.corridorX} fromZ={g.tillZ - 2.5} toZ={g.lastZ - 0.3} />}
 

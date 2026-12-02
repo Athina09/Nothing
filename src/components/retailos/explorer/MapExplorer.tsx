@@ -51,13 +51,15 @@ interface MapExplorerProps {
   onSelectionChange?: (selection: { id: string; kind: MapLocation['kind']; zoneId: string } | null) => void;
   /** A zone id selected elsewhere on the page (e.g. an insight card); highlighted without moving the view. */
   externalSelectedId?: string | null;
+  /** Shoppers in the store right now; sizes the 3D crowd. */
+  storeOccupancy?: number | null;
 }
 
 const pill = (active: boolean): string =>
   `min-h-11 rounded-md px-3 text-sm font-medium sm:min-h-9 ${active ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
 const toolButton = 'grid min-h-11 min-w-11 place-items-center rounded-md border border-slate-200 bg-white px-2 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:min-h-9 sm:min-w-9';
 
-export const MapExplorer: React.FC<MapExplorerProps> = ({ storeId, zones, shelves, counters, connected, observedAt = null, cameraPanel, initialTab = '2d', initialLayer = 'occupancy', onOpenCounter, dataAvailable = true, onSelectionChange, externalSelectedId }) => {
+export const MapExplorer: React.FC<MapExplorerProps> = ({ storeId, zones, shelves, counters, connected, observedAt = null, cameraPanel, initialTab = '2d', initialLayer = 'occupancy', onOpenCounter, dataAvailable = true, onSelectionChange, externalSelectedId, storeOccupancy = null }) => {
   const { map, failed } = useStoreMap(storeId);
   const reduceMotion = usePrefersReducedMotion();
   const [tab, setTab] = useState<ExplorerTab>(initialTab);
@@ -352,7 +354,7 @@ export const MapExplorer: React.FC<MapExplorerProps> = ({ storeId, zones, shelve
             )
           ) : tab === '3d' ? (
             <Suspense fallback={<Loading3D />}>
-              <Queue3D storeId={storeId} counters={counters} observedAt={observedAt} connected={connected} selectedZoneId={selectedCounterZone} onSelectZone={(zoneId) => pick(zoneId, false)} focusNonce={focusNonce} resetNonce={resetNonce} embedded />
+              <Queue3D storeId={storeId} counters={counters} zones={zones} shelves={shelves} occupancy={storeOccupancy} observedAt={observedAt} connected={connected} selectedZoneId={selectedCounterZone} onSelectZone={(zoneId) => pick(zoneId, false)} focusNonce={focusNonce} resetNonce={resetNonce} embedded />
             </Suspense>
           ) : (
             cameraPanel ?? <p className="p-6 text-sm text-slate-500">No camera view is available on this page.</p>

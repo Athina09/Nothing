@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { DIM } from './units';
 import { MAT } from './materials';
@@ -58,16 +59,51 @@ interface CheckoutStationProps {
   closed: boolean;
   cashierOutfit: number;
   detail: Detail;
+  /** Someone is being served: the belt runs and groceries sit on it. */
+  busy?: boolean;
+  /** How many grocery piles to show on the belt (0-3). */
+  items?: number;
+  reduceMotion?: boolean;
   onClick?: () => void;
 }
 
-export const CheckoutStation: React.FC<CheckoutStationProps> = ({ counterNumber, closed, cashierOutfit, detail, onClick }) => {
+const BELT_SPEED = 0.22; // texture units per second
+const beltBase = (() => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 32;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#24272C';
+    ctx.fillRect(0, 0, 32, 64);
+    ctx.fillStyle = '#33373D';
+    ctx.fillRect(0, 0, 32, 4);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, DIM.beltLength / 0.25);
+  return tex;
+})();
+const GROCERY = new THREE.BoxGeometry(0.2, 0.16, 0.2);
+const GROCERY_COLORS = ['#C9B79C', '#9DB7A6', '#C7A8A8'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }));
+
+export const CheckoutStation: React.FC<CheckoutStationProps> = ({ counterNumber, closed, cashierOutfit, detail, busy = false, items = 0, reduceMotion = false, onClick }) => {
   const sign = useMemo(() => signTexture(counterNumber), [counterNumber]);
+  // Each belt has its own texture offset so only busy lanes move.
+  const beltTexture = useMemo(() => beltBase.clone(), []);
+  useEffect(() => { beltTexture.needsUpdate = true; return () => beltTexture.dispose(); }, [beltTexture]);
+  const beltMaterial = useMemo(() => new THREE.MeshStandardMaterial({ map: beltTexture, roughness: 0.92 }), [beltTexture]);
+  useEffect(() => () => beltMaterial.dispose(), [beltMaterial]);
+  useFrame((_, dt) => { if (busy && !closed && !reduceMotion) beltTexture.offset.y -= dt * BELT_SPEED; });
   const full = detail === 'full';
   return (
     <group onClick={(e) => { e.stopPropagation(); onClick?.(); }}>
       <mesh geometry={GEO.counter} material={MAT.offWhite} position={[0, 0.43, -1.25]} castShadow receiveShadow />
-      <mesh geometry={GEO.belt} material={MAT.belt} position={[0, DIM.counterHeight - 0.005, -1.3]} receiveShadow />
+      <mesh geometry={GEO.belt} material={beltMaterial} position={[0, DIM.counterHeight - 0.005, -1.3]} receiveShadow />
+      {busy && !closed && Array.from({ length: Math.min(3, items) }, (_, i) => (
+        <mesh key={i} geometry={GROCERY} material={GROCERY_COLORS[i % GROCERY_COLORS.length]} position={[(i % 2 ? 0.08 : -0.08), DIM.counterHeight + 0.09, -1.9 + i * 0.32]} rotation={[0, i * 0.5, 0]} castShadow />
+      ))}
       <mesh geometry={GEO.rail} material={MAT.brushedMetal} position={[-0.31, DIM.counterHeight + 0.01, -1.3]} />
       <mesh geometry={GEO.rail} material={MAT.brushedMetal} position={[0.31, DIM.counterHeight + 0.01, -1.3]} />
       <mesh geometry={GEO.scannerFrame} material={MAT.brushedMetal} position={[0, DIM.counterHeight + 0.005, -0.25]} />
